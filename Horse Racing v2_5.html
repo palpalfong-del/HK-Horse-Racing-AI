@@ -1,0 +1,2654 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+
+<!-- 1. 設定 iPhone 桌面 App 圖示 -->
+<link rel="apple-touch-icon" href="icon.png">
+
+<!-- 2. 開啟全螢幕 App 模式（隱藏 Safari 網址列與底部工具列） -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+
+<!-- 3. 設定 iPhone 頂部狀態列（電量、時間）外觀 -->
+<!-- 可選值：default（白底黑字）、black（黑底白字）、black-translucent（透明底，網頁延伸到最頂） -->
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+
+<!-- 4. 設定加入主畫面時嘅預設 App 名稱 -->
+<meta name="apple-mobile-web-app-title" content="AI中學溫習助手">
+
+<!-- 5. 防止用家雙擊畫面意外放大縮小，更似原生 App -->
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+
+
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline' data: blob:; connect-src https://script.google.com https://script.googleusercontent.com; img-src 'self' data:;">
+  <meta name="referrer" content="no-referrer">
+  <title>香港賽馬自動抓取 × 貼士指數與賠率分歧分析器 v2.5 (含六環彩預測引擎)</title>
+  <style>
+    /* ==========================================================================
+       1. 設計系統與色彩變數 (深賽馬綠 #0b2b1e / #123c2b × 香檳金 #d4af37 / #f3d57a)
+       ========================================================================== */
+    :root {
+      --bg-main: #0b2b1e;
+      --bg-card: #123c2b;
+      --bg-card-elevated: #174935;
+      --bg-input: #082016;
+      --border: #225c44;
+      --border-light: #2e785a;
+      --gold: #d4af37;
+      --gold-bright: #f3d57a;
+      --gold-soft: rgba(212, 175, 55, 0.16);
+      --text-main: #f4faf7;
+      --text-secondary: #c1dad0;
+      --text-muted: #84ab9b;
+
+      /* 分類與 v2.5 強化徽章高對比色 */
+      --tag-value: #38bdf8;
+      --tag-value-bg: rgba(56, 189, 248, 0.16);
+      --tag-smart: #fb923c;
+      --tag-smart-bg: rgba(251, 146, 60, 0.18);
+      --tag-trap: #f87171;
+      --tag-trap-bg: rgba(248, 113, 113, 0.18);
+      --tag-normal: #4ade80;
+      --tag-normal-bg: rgba(74, 222, 128, 0.15);
+      --tag-cold: #c084fc;
+      --tag-cold-bg: rgba(192, 132, 252, 0.15);
+      --tag-lone: #facc15;
+      --tag-lone-bg: rgba(250, 204, 21, 0.18);
+      --tag-retain: #2dd4bf;
+      --tag-retain-bg: rgba(45, 212, 191, 0.16);
+      --tag-place: #fde047;
+      --tag-place-bg: rgba(253, 224, 71, 0.20);
+
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --shadow-card: 0 10px 28px rgba(0, 0, 0, 0.34);
+      --font-sans: -apple-system, BlinkMacSystemFont, "PingFang HK", "Noto Sans TC", "Microsoft JhengHei", "Segoe UI", Roboto, sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: var(--font-sans);
+      background-color: var(--bg-main);
+      background-image:
+        radial-gradient(circle at top right, rgba(243, 213, 122, 0.09), transparent 44%),
+        radial-gradient(circle at bottom left, rgba(46, 120, 90, 0.18), transparent 50%);
+      color: var(--text-main);
+      line-height: 1.55;
+      min-height: 100vh;
+      padding-bottom: 56px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 1380px;
+      margin: 0 auto;
+      padding: 16px;
+    }
+
+    /* ==========================================================================
+       2. 頁首、主分頁切換列與控制列
+       ========================================================================== */
+    header.app-header {
+      background: linear-gradient(135deg, #0c3022 0%, #144431 100%);
+      border: 1px solid var(--border);
+      border-bottom: 2px solid var(--gold);
+      border-radius: var(--radius-lg);
+      padding: 18px 20px;
+      margin-bottom: 18px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .header-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 14px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-icon {
+      width: 46px;
+      height: 46px;
+      border-radius: var(--radius-md);
+      background: var(--gold-soft);
+      border: 1px solid var(--gold);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 23px;
+      flex-shrink: 0;
+    }
+
+    .brand h1 {
+      font-size: clamp(1.06rem, 2.3vw, 1.46rem);
+      font-weight: 800;
+      letter-spacing: 0.02em;
+    }
+
+    .version-pill {
+      display: inline-block;
+      background: linear-gradient(135deg, var(--gold-bright), var(--gold));
+      color: #0b2b1e;
+      font-size: 0.72rem;
+      font-weight: 800;
+      padding: 2px 9px;
+      border-radius: 999px;
+      vertical-align: middle;
+      margin-left: 6px;
+    }
+
+    .brand p {
+      font-size: 0.83rem;
+      color: var(--gold-bright);
+      margin-top: 2px;
+    }
+
+    .header-tools {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    /* 主分頁導覽列 (單場深度分析 vs 六環彩預測引擎) */
+    .main-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .tab-btn {
+      flex: 1 1 240px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 12px 18px;
+      border-radius: var(--radius-md);
+      font-size: 0.96rem;
+      font-weight: 800;
+      font-family: inherit;
+      cursor: pointer;
+      border: 1px solid var(--border-light);
+      background: var(--bg-card);
+      color: var(--text-secondary);
+      transition: all 0.18s ease;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+    }
+
+    .tab-btn:hover {
+      border-color: var(--gold);
+      color: var(--gold-bright);
+    }
+
+    .tab-btn.active {
+      background: linear-gradient(135deg, var(--gold-bright), var(--gold));
+      color: #0b2b1e;
+      border-color: var(--gold-bright);
+      box-shadow: 0 6px 18px rgba(212, 175, 55, 0.34);
+    }
+
+    .tab-badge {
+      background: rgba(11, 43, 30, 0.22);
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 800;
+    }
+
+    .tab-btn:not(.active) .tab-badge {
+      background: var(--gold-soft);
+      color: var(--gold-bright);
+    }
+
+    .view-panel { display: none; }
+    .view-panel.active { display: block; }
+
+    /* 控制列 */
+    .control-bar {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(122px, 1fr));
+      gap: 10px;
+      align-items: end;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .field label {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .status-strip {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-top: 12px;
+      padding: 9px 12px;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      font-size: 0.82rem;
+      color: var(--text-secondary);
+    }
+
+    .preset-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .preset-label {
+      font-size: 0.78rem;
+      color: var(--gold-bright);
+      font-weight: 700;
+    }
+
+    .status-dot {
+      display: inline-block;
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      margin-right: 6px;
+      background: var(--text-muted);
+    }
+
+    .status-dot.online { background: #4ade80; box-shadow: 0 0 8px rgba(74, 222, 128, 0.6); }
+    .status-dot.loading { background: var(--gold-bright); animation: pulse 1s infinite; }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.35; }
+    }
+
+    /* 警示橫幅 */
+    .alert-banner {
+      display: none;
+      margin-top: 12px;
+      padding: 11px 14px;
+      border-radius: var(--radius-sm);
+      font-size: 0.86rem;
+      font-weight: 700;
+      align-items: flex-start;
+      gap: 10px;
+      line-height: 1.5;
+    }
+
+    .alert-banner.visible { display: flex; }
+
+    .alert-red {
+      background: rgba(248, 113, 113, 0.14);
+      border: 1px solid rgba(248, 113, 113, 0.45);
+      color: #fecaca;
+    }
+
+    .alert-amber {
+      background: rgba(251, 146, 60, 0.16);
+      border: 1px solid rgba(251, 146, 60, 0.52);
+      color: #fed7aa;
+    }
+
+    .alert-teal {
+      background: rgba(45, 212, 191, 0.14);
+      border: 1px solid rgba(45, 212, 191, 0.45);
+      color: #99f6e4;
+    }
+
+    /* ==========================================================================
+       3. 按鈕與表單
+       ========================================================================== */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 9px 14px;
+      border-radius: var(--radius-sm);
+      font-size: 0.85rem;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: all 0.16s ease;
+      min-height: 38px;
+      touch-action: manipulation;
+      white-space: nowrap;
+    }
+
+    .btn-gold {
+      background: linear-gradient(135deg, var(--gold-bright), var(--gold));
+      color: #0b2b1e;
+      box-shadow: 0 4px 12px rgba(212, 175, 55, 0.26);
+    }
+
+    .btn-gold:hover { filter: brightness(1.06); transform: translateY(-1px); }
+    .btn-gold:disabled { opacity: 0.55; cursor: not-allowed; transform: none; }
+
+    .btn-outline {
+      background: var(--bg-card-elevated);
+      border-color: var(--border-light);
+      color: var(--text-main);
+    }
+
+    .btn-outline:hover { border-color: var(--gold); color: var(--gold-bright); }
+
+    .btn-danger {
+      background: rgba(248, 113, 113, 0.14);
+      border-color: rgba(248, 113, 113, 0.38);
+      color: #fca5a5;
+    }
+
+    .btn-danger:hover { background: rgba(248, 113, 113, 0.25); }
+
+    .btn-sm { padding: 6px 10px; font-size: 0.79rem; min-height: 33px; }
+    .btn-icon { padding: 4px 8px; min-width: 30px; min-height: 30px; }
+
+    input, select, textarea {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      border-radius: var(--radius-sm);
+      padding: 7px 9px;
+      font-size: 0.87rem;
+      font-family: inherit;
+      outline: none;
+      transition: border-color 0.16s ease;
+    }
+
+    input:focus, select:focus, textarea:focus { border-color: var(--gold); }
+
+    /* ==========================================================================
+       4. 卡片與網格
+       ========================================================================== */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 18px;
+      margin-bottom: 18px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .card-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .card-title {
+      font-size: 1.04rem;
+      font-weight: 700;
+      color: var(--gold-bright);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .two-col-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 18px;
+      margin-bottom: 18px;
+    }
+
+    @media (min-width: 1024px) {
+      .two-col-grid {
+        grid-template-columns: 1.12fr 0.88fr;
+        align-items: start;
+      }
+      .two-col-grid .card { margin-bottom: 0; }
+    }
+
+    /* ==========================================================================
+       5. 表格樣式 (單場馬匹表 & 六環彩 6 關總覽表)
+       ========================================================================== */
+    .table-wrapper {
+      width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+    }
+
+    table.data-table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 980px;
+    }
+
+    table.sixup-table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 860px;
+    }
+
+    table.data-table th, table.sixup-table th {
+      background: var(--bg-card-elevated);
+      color: var(--text-secondary);
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-align: left;
+      padding: 10px 8px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    table.data-table td, table.sixup-table td {
+      padding: 8px 7px;
+      border-bottom: 1px solid rgba(34, 92, 68, 0.6);
+      vertical-align: middle;
+    }
+
+    table.data-table tr:last-child td, table.sixup-table tr:last-child td { border-bottom: none; }
+    table.data-table tr:hover td, table.sixup-table tr:hover td { background: rgba(212, 175, 55, 0.05); }
+
+    .cell-input { width: 100%; padding: 6px 6px; font-size: 0.84rem; }
+    .cell-num { width: 62px; text-align: center; }
+    .cell-name { min-width: 90px; }
+    .cell-jt { min-width: 102px; }
+    .cell-select { min-width: 74px; padding: 6px 4px; }
+    .cell-chk { width: 18px; height: 18px; accent-color: var(--gold); cursor: pointer; }
+
+    /* 標籤與徽章 */
+    .badge-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .tag-value { background: var(--tag-value-bg); color: var(--tag-value); border: 1px solid rgba(56, 189, 248, 0.38); }
+    .tag-smart { background: var(--tag-smart-bg); color: var(--tag-smart); border: 1px solid rgba(251, 146, 60, 0.42); }
+    .tag-trap { background: var(--tag-trap-bg); color: var(--tag-trap); border: 1px solid rgba(248, 113, 113, 0.42); }
+    .tag-normal { background: var(--tag-normal-bg); color: var(--tag-normal); border: 1px solid rgba(74, 222, 128, 0.35); }
+    .tag-cold { background: var(--tag-cold-bg); color: var(--tag-cold); border: 1px solid rgba(192, 132, 252, 0.35); }
+    .tag-lone { background: var(--tag-lone-bg); color: var(--tag-lone); border: 1px solid rgba(250, 204, 21, 0.48); }
+    .tag-retain { background: var(--tag-retain-bg); color: var(--tag-retain); border: 1px solid rgba(45, 212, 191, 0.48); }
+    .tag-place { background: var(--tag-place-bg); color: var(--tag-place); border: 1px solid rgba(253, 224, 71, 0.48); }
+
+    /* ==========================================================================
+       6. 六環彩預測引擎專屬樣式
+       ========================================================================== */
+    .sixup-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      margin-bottom: 16px;
+    }
+
+    .sixup-progress-wrap {
+      display: none;
+      margin-bottom: 14px;
+      background: var(--bg-input);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-sm);
+      padding: 10px 14px;
+    }
+
+    .sixup-progress-wrap.visible { display: block; }
+
+    .progress-track {
+      width: 100%;
+      height: 8px;
+      background: #061710;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 6px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--gold), var(--gold-bright));
+      transition: width 0.25s ease;
+    }
+
+    .sixup-pick-horse {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .sixup-ticket-box {
+      margin-top: 18px;
+      background: linear-gradient(135deg, rgba(212, 175, 55, 0.14), rgba(18, 60, 43, 0.9));
+      border: 1.5px solid var(--gold);
+      border-radius: var(--radius-md);
+      padding: 16px 18px;
+    }
+
+    .sixup-ticket-title {
+      font-size: 0.92rem;
+      font-weight: 800;
+      color: var(--gold-bright);
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .sixup-ticket-line {
+      font-size: 0.98rem;
+      font-weight: 700;
+      color: var(--text-main);
+      background: rgba(8, 32, 22, 0.78);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-sm);
+      padding: 12px 14px;
+      line-height: 1.7;
+      word-break: break-word;
+    }
+
+    .stars {
+      color: var(--gold-bright);
+      letter-spacing: 1px;
+      font-size: 0.88rem;
+    }
+
+    /* ==========================================================================
+       7. SVG 散點圖、診斷卡、步速與排行榜
+       ========================================================================== */
+    .svg-box {
+      width: 100%;
+      background: #082016;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 8px;
+    }
+
+    svg#scatterSvg { width: 100%; height: auto; display: block; user-select: none; }
+
+    .svg-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 10px;
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+    }
+
+    .legend-item { display: inline-flex; align-items: center; gap: 5px; }
+    .legend-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+
+    .selected-box {
+      margin-top: 14px;
+      background: var(--bg-card-elevated);
+      border: 1px solid var(--border-light);
+      border-left: 4px solid var(--gold);
+      border-radius: var(--radius-md);
+      padding: 14px;
+    }
+
+    .metrics-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(84px, 1fr));
+      gap: 8px;
+      margin: 10px 0;
+    }
+
+    .metric-pill {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 6px 7px;
+      text-align: center;
+    }
+
+    .metric-pill span { display: block; font-size: 0.7rem; color: var(--text-muted); }
+    .metric-pill strong { font-size: 0.88rem; color: var(--text-main); }
+
+    .pace-box {
+      background: var(--bg-card-elevated);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-md);
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+
+    .pace-pill { font-size: 0.9rem; font-weight: 800; padding: 4px 12px; border-radius: 999px; }
+    .pace-fast { background: rgba(248, 113, 113, 0.18); color: #fca5a5; border: 1px solid rgba(248, 113, 113, 0.45); }
+    .pace-lone { background: rgba(250, 204, 21, 0.18); color: #fde047; border: 1px solid rgba(250, 204, 21, 0.5); }
+    .pace-slow { background: rgba(56, 189, 248, 0.18); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.45); }
+    .pace-normal { background: rgba(74, 222, 128, 0.16); color: #86efac; border: 1px solid rgba(74, 222, 128, 0.4); }
+
+    .pace-counts {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .pace-count {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 7px 4px;
+      text-align: center;
+    }
+
+    .pace-count small { display: block; font-size: 0.72rem; color: var(--text-muted); }
+    .pace-count strong { font-size: 1rem; color: var(--gold-bright); }
+
+    .strategy-block {
+      background: var(--bg-card-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      margin-bottom: 11px;
+    }
+
+    .strategy-block h4 { font-size: 0.9rem; color: var(--gold-bright); margin-bottom: 7px; }
+
+    .strategy-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 0.84rem;
+    }
+
+    .strategy-list li { padding-left: 13px; position: relative; }
+    .strategy-list li::before { content: "•"; color: var(--gold); position: absolute; left: 0; font-weight: bold; }
+
+    .combo-pill {
+      display: inline-block;
+      background: var(--gold-soft);
+      border: 1px solid rgba(212, 175, 55, 0.48);
+      color: var(--gold-bright);
+      padding: 5px 10px;
+      border-radius: var(--radius-sm);
+      font-weight: 700;
+      font-size: 0.84rem;
+      margin: 4px 6px 2px 0;
+    }
+
+    .ranking-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(295px, 1fr));
+      gap: 12px;
+    }
+
+    .rank-card {
+      background: var(--bg-card-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 13px;
+      cursor: pointer;
+      transition: border-color 0.16s ease, transform 0.16s ease;
+    }
+
+    .rank-card:hover { border-color: var(--gold); transform: translateY(-2px); }
+
+    .num-circle {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 27px;
+      height: 27px;
+      border-radius: 50%;
+      background: var(--gold);
+      color: #0b2b1e;
+      font-weight: 800;
+      font-size: 0.85rem;
+      margin-right: 7px;
+      flex-shrink: 0;
+    }
+
+    .score-bar-track {
+      width: 100%;
+      height: 7px;
+      background: var(--bg-input);
+      border-radius: 999px;
+      overflow: hidden;
+      margin: 8px 0 9px;
+    }
+
+    .score-bar-fill { height: 100%; border-radius: 999px; }
+
+    /* ==========================================================================
+       8. 彈窗與 Toast
+       ========================================================================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(4, 18, 12, 0.82);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      z-index: 1000;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal-box {
+      background: var(--bg-card);
+      border: 1px solid var(--gold);
+      border-radius: var(--radius-lg);
+      width: 100%;
+      max-width: 680px;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 20px;
+      box-shadow: 0 22px 54px rgba(0, 0, 0, 0.6);
+    }
+
+    .modal-box h3 { color: var(--gold-bright); margin-bottom: 10px; font-size: 1.06rem; }
+    .modal-box p { font-size: 0.83rem; color: var(--text-secondary); margin-bottom: 10px; }
+
+    .code-viewer {
+      width: 100%;
+      min-height: 240px;
+      background: #071911;
+      color: #dcf2e7;
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-sm);
+      padding: 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.77rem;
+      line-height: 1.48;
+      resize: vertical;
+      margin-bottom: 12px;
+    }
+
+    .modal-footer {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: #174935;
+      border: 1px solid var(--gold);
+      color: var(--text-main);
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      box-shadow: 0 12px 26px rgba(0, 0, 0, 0.48);
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.24s ease;
+      z-index: 1200;
+      max-width: 92vw;
+      text-align: center;
+    }
+
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    .empty-state { text-align: center; padding: 22px 12px; color: var(--text-muted); font-size: 0.87rem; }
+
+    @media (max-width: 640px) {
+      .container { padding: 10px; }
+      header.app-header, .card { padding: 14px; }
+      .pace-counts { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- ======================================================================
+         頁首：標題、GAS / 智能貼上工具列、賽事參數
+         ====================================================================== -->
+    <header class="app-header">
+      <div class="header-top">
+        <div class="brand">
+          <div class="brand-icon">🏇</div>
+          <div>
+            <h1>香港賽馬自動抓取 × 貼士指數與賠率分歧分析器 <span class="version-pill">v2.5 含六環彩引擎</span></h1>
+            <p>單場深度分析 · 單一放頭加權 · 指數第1保留 · 位置聰明錢 · 六環彩每場精選 1 匹</p>
+          </div>
+        </div>
+        <div class="header-tools">
+          <button type="button" class="btn btn-outline btn-sm" id="btnOpenGasSettings">⚙️ GAS 代理設定</button>
+          <button type="button" class="btn btn-outline btn-sm" id="btnOpenGasCode">📋 取得 GAS 自動抓取程式碼</button>
+          <button type="button" class="btn btn-outline btn-sm" id="btnOpenSmartPaste">📋 貼上網頁文字自動解析</button>
+        </div>
+      </div>
+
+      <!-- 賽事參數與自動抓取 -->
+      <div class="control-bar">
+        <div class="field">
+          <label for="raceDate">賽事日期</label>
+          <input type="date" id="raceDate" value="2026-11-29">
+        </div>
+        <div class="field">
+          <label for="raceVenue">馬場</label>
+          <select id="raceVenue">
+            <option value="ST" selected>沙田 (ST)</option>
+            <option value="HV">跑馬地 (HV)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="raceNo">場次</label>
+          <select id="raceNo">
+            <option value="1" selected>第 1 場</option>
+            <option value="2">第 2 場</option>
+            <option value="3">第 3 場</option>
+            <option value="4">第 4 場</option>
+            <option value="5">第 5 場</option>
+            <option value="6">第 6 場</option>
+            <option value="7">第 7 場</option>
+            <option value="8">第 8 場</option>
+            <option value="9">第 9 場</option>
+            <option value="10">第 10 場</option>
+            <option value="11">第 11 場</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="raceClass">班次</label>
+          <select id="raceClass">
+            <option value="一班">第一班</option>
+            <option value="二班">第二班</option>
+            <option value="三班">第三班</option>
+            <option value="四班">第四班</option>
+            <option value="五班" selected>第五班</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="raceTrack">跑道</label>
+          <select id="raceTrack">
+            <option value="草地" selected>草地</option>
+            <option value="泥地">泥地</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="raceDistance">途程</label>
+          <select id="raceDistance">
+            <option value="1000m">1000m</option>
+            <option value="1200m">1200m</option>
+            <option value="1400m" selected>1400m</option>
+            <option value="1600m">1600m</option>
+            <option value="1650m">1650m</option>
+            <option value="1800m">1800m</option>
+            <option value="2000m">2000m</option>
+            <option value="2200m">2200m</option>
+            <option value="2400m">2400m</option>
+          </select>
+        </div>
+        <div class="field">
+          <button type="button" class="btn btn-gold" id="btnAutoFetch" style="width:100%;">⚡ 自動抓取馬會賽事</button>
+        </div>
+      </div>
+
+      <!-- 連線狀態與 60 秒自動刷新 -->
+      <div class="status-strip">
+        <div style="display:flex;align-items:center;flex-wrap:wrap;gap:12px;">
+          <span><span id="statusDot" class="status-dot"></span><span id="statusText">未設定 GAS 網址（可使用範例或貼上網頁文字自動解析）</span></span>
+        </div>
+        <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;color:var(--gold-bright);font-weight:700;">
+          <input type="checkbox" id="chkAutoRefresh" style="width:16px;height:16px;accent-color:var(--gold);">
+          <span id="autoRefreshLabel">60 秒自動刷新</span>
+        </label>
+      </div>
+    </header>
+
+    <!-- ======================================================================
+         主分頁切換列：單場深度分析 vs 六環彩預測引擎
+         ====================================================================== -->
+    <nav class="main-tabs" aria-label="功能切換">
+      <button type="button" class="tab-btn active" id="tabSingleBtn" data-target="panelSingle">
+        📊 單場深度分析 <span class="tab-badge" id="singleTabBadge">第 1 場</span>
+      </button>
+      <button type="button" class="tab-btn" id="tabSixUpBtn" data-target="panelSixUp">
+        🏆 六環彩預測引擎（每場精選 1 匹） <span class="tab-badge" id="sixUpTabBadge">0 / 6 關</span>
+      </button>
+    </nav>
+
+    <!-- ======================================================================
+         分頁 1：單場深度分析（完整保留所有 v2.0 功能）
+         ====================================================================== -->
+    <div id="panelSingle" class="view-panel active">
+      <!-- 11/29 沙田單場實戰範例列 + 存入六環彩按鈕 -->
+      <div class="card" style="padding:13px 16px;">
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;">
+          <div class="preset-strip" style="margin-top:0;">
+            <span class="preset-label">🧪 11/29 沙田實戰範例：</span>
+            <button type="button" class="btn btn-outline btn-sm" id="btnPreset1">R1 (🛡️指數第1保留)</button>
+            <button type="button" class="btn btn-outline btn-sm" id="btnPreset4">R4 (⚡單一放頭偷襲)</button>
+            <button type="button" class="btn btn-outline btn-sm" id="btnPreset10">R10 (💰位置聰明錢)</button>
+            <button type="button" class="btn btn-outline btn-sm" id="btnPreset11">R11 (⚖️重磅對陣質新)</button>
+          </div>
+          <button type="button" class="btn btn-gold btn-sm" id="btnSaveCurrentToSixUp">➕ 將當前場次存入六環彩</button>
+        </div>
+        <!-- 五班賽警示 -->
+        <div id="class5Banner" class="alert-banner alert-red">
+          <span>⚠️</span>
+          <span>五班賽事變數大，忌買過熱互串！五班馬實力接近且表現反覆，建議採用「拆膽拖半冷」策略以拉高值博率。</span>
+        </div>
+      </div>
+
+      <!-- 模組 1：互動編輯馬匹數據表 -->
+      <section class="card">
+        <div class="card-header">
+          <div class="card-title">📋 馬匹數據表 <span id="horseCountBadge" style="font-size:0.82rem;color:var(--text-muted);font-weight:500;">(0 匹)</span></div>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;">
+            <button type="button" class="btn btn-outline btn-sm" id="btnAddHorse">➕ 新增馬匹</button>
+            <button type="button" class="btn btn-danger btn-sm" id="btnClearAll">🗑️ 清空重設</button>
+          </div>
+        </div>
+
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th style="width:62px;">馬號</th>
+                <th>馬名</th>
+                <th>騎／練</th>
+                <th style="width:62px;">檔位</th>
+                <th style="width:68px;">負磅</th>
+                <th style="width:82px;">跑法</th>
+                <th style="width:74px;">貼士指數</th>
+                <th style="width:74px;">獨贏賠率</th>
+                <th style="width:74px;">位置賠率</th>
+                <th style="width:64px;text-align:center;">質新/初出</th>
+                <th style="min-width:165px;">綜合評分 & 標籤</th>
+                <th style="width:52px;text-align:center;">評分</th>
+                <th style="width:40px;text-align:center;">刪</th>
+              </tr>
+            </thead>
+            <tbody id="horseTableBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 模組 2 & 3：純 SVG 四象限散點圖 + 步速與 v2.0 策略 -->
+      <div class="two-col-grid">
+        <section class="card">
+          <div class="card-header">
+            <div class="card-title">📊 貼士指數 × 即時獨贏賠率分歧散點圖</div>
+            <span style="font-size:0.78rem;color:var(--text-muted);">點擊或懸停馬號查看詳細拆解</span>
+          </div>
+
+          <div class="svg-box">
+            <svg id="scatterSvg" viewBox="0 0 640 430" role="img" aria-label="貼士指數與獨贏賠率散點圖"></svg>
+          </div>
+
+          <div class="svg-legend">
+            <span class="legend-item"><span class="legend-dot" style="background:var(--tag-value);"></span>💎 值博馬</span>
+            <span class="legend-item"><span class="legend-dot" style="background:var(--tag-smart);"></span>🔥 聰明錢落飛</span>
+            <span class="legend-item"><span class="legend-dot" style="background:var(--tag-trap);"></span>⚠️ 過熱陷阱</span>
+            <span class="legend-item"><span class="legend-dot" style="background:var(--tag-normal);"></span>🎯 正常熱門</span>
+            <span class="legend-item"><span class="legend-dot" style="background:var(--tag-cold);"></span>🐴 冷門觀察</span>
+          </div>
+
+          <div id="selectedBox" class="selected-box"></div>
+        </section>
+
+        <section class="card">
+          <div class="card-header">
+            <div class="card-title">⚡ 步速預測與 v2.0 實戰拆膽策略</div>
+          </div>
+
+          <div id="heavyweightAlertBanner" class="alert-banner alert-amber" style="margin-top:0;margin-bottom:12px;"></div>
+          <div id="tipsRetentionBanner" class="alert-banner alert-teal" style="margin-top:0;margin-bottom:12px;"></div>
+
+          <div class="pace-box" id="paceBox"></div>
+          <div id="strategyContainer"></div>
+
+          <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:14px;">
+            <button type="button" class="btn btn-gold" id="btnCopyReport">📋 複製文字報告</button>
+            <button type="button" class="btn btn-outline" id="btnDownloadReport">💾 下載 .txt 報告</button>
+          </div>
+        </section>
+      </div>
+
+      <!-- 模組 4：綜合值博評分排行榜 -->
+      <section class="card">
+        <div class="card-header">
+          <div class="card-title">🏆 綜合值博評分排行榜 (0–100分)</div>
+          <span style="font-size:0.79rem;color:var(--text-muted);">點擊卡片可即時定位散點圖馬匹</span>
+        </div>
+        <div id="rankingGrid" class="ranking-grid"></div>
+      </section>
+    </div>
+
+    <!-- ======================================================================
+         分頁 2：🏆 六環彩預測引擎（每場精選 1 匹過關馬）
+         ====================================================================== -->
+    <div id="panelSixUp" class="view-panel">
+      <section class="card">
+        <div class="card-header">
+          <div class="card-title">🏆 六環彩預測引擎（每場精選 1 匹最穩入 Q 過關馬）</div>
+          <span style="font-size:0.8rem;color:var(--text-muted);">沿用 v2.0 框架並針對「入前兩名穩定度」加權優化</span>
+        </div>
+
+        <!-- 六環彩設定與操作列 -->
+        <div class="sixup-controls">
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+            <label for="sixUpTotalRaces" style="font-size:0.84rem;font-weight:700;color:var(--gold-bright);">全日場數／六環彩範圍：</label>
+            <select id="sixUpTotalRaces">
+              <option value="11" selected>11 場日賽（第 6–11 場）</option>
+              <option value="10">10 場賽事（第 5–10 場）</option>
+              <option value="9">9 場賽事（第 4–9 場）</option>
+              <option value="8">8 場夜賽（第 3–8 場）</option>
+            </select>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;">
+            <button type="button" class="btn btn-gold btn-sm" id="btnSixUpLoadPreset">🎯 載入 11/29 沙田六環彩實戰範例 (R6–R11)</button>
+            <button type="button" class="btn btn-outline btn-sm" id="btnSixUpSaveCurrent">➕ 將當前場次存入六環彩</button>
+            <button type="button" class="btn btn-outline btn-sm" id="btnSixUpFetchAll">⚡ 一鍵抓取全部 6 關 (GAS)</button>
+            <button type="button" class="btn btn-danger btn-sm" id="btnSixUpClear">🗑️ 清空六環彩</button>
+          </div>
+        </div>
+
+        <!-- 連續抓取進度條 -->
+        <div id="sixUpProgressWrap" class="sixup-progress-wrap">
+          <div style="display:flex;justify-content:space-between;font-size:0.82rem;color:var(--gold-bright);font-weight:700;">
+            <span id="sixUpProgressText">準備抓取...</span>
+            <span id="sixUpProgressPct">0%</span>
+          </div>
+          <div class="progress-track"><div id="sixUpProgressFill" class="progress-fill"></div></div>
+        </div>
+
+        <!-- 6 關預測總覽表 -->
+        <div class="table-wrapper">
+          <table class="sixup-table">
+            <thead>
+              <tr>
+                <th style="width:92px;">關次 / 場次</th>
+                <th style="width:128px;">班次路程</th>
+                <th style="min-width:210px;">精選唯一過關馬（每場 1 隻）</th>
+                <th style="min-width:160px;">核心優勢標籤</th>
+                <th style="width:125px;">入 Q 信心評級</th>
+                <th style="min-width:200px;">臨場觀察／尾關雙膽提示</th>
+                <th style="width:108px;text-align:center;">操作</th>
+              </tr>
+            </thead>
+            <tbody id="sixUpTableBody"></tbody>
+          </table>
+        </div>
+
+        <!-- 格式化六環彩過關注單框 -->
+        <div class="sixup-ticket-box">
+          <div class="sixup-ticket-title">
+            <span>🎫 六環彩單式 1 注過關心水（每場精選 1 匹）</span>
+            <div style="display:flex;flex-wrap:wrap;gap:8px;">
+              <button type="button" class="btn btn-gold btn-sm" id="btnCopySixUp">📋 複製六環彩心水</button>
+              <button type="button" class="btn btn-outline btn-sm" id="btnExportSixUp">💾 匯出六環彩 .txt</button>
+            </div>
+          </div>
+          <div id="sixUpTicketLine" class="sixup-ticket-line">尚未載入六環彩關次數據。請按上方「🎯 載入 11/29 沙田六環彩實戰範例 (R6–R11)」或透過 GAS 抓取。</div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       彈窗 1：GAS 代理設定
+       ======================================================================== -->
+  <div id="gasSettingsModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-box" style="max-width:560px;">
+      <h3>⚙️ Google Apps Script (GAS) 代理設定</h3>
+      <p>貼上你部署好的 GAS Web App 網址（以 <code>https://script.google.com/macros/s/.../exec</code> 結尾），即可繞過瀏覽器 CORS 限制，一鍵自動抓取馬會排位、即時獨贏／位置賠率及貼士指數。</p>
+      <div class="field" style="margin-bottom:12px;">
+        <label for="gasUrlInput">GAS Web App URL</label>
+        <input type="url" id="gasUrlInput" placeholder="https://script.google.com/macros/s/AKfycb.../exec">
+      </div>
+      <label style="display:flex;align-items:center;gap:8px;font-size:0.83rem;color:var(--text-secondary);margin-bottom:14px;cursor:pointer;">
+        <input type="checkbox" id="chkPersistGasUrl" checked style="width:16px;height:16px;accent-color:var(--gold);">
+        <span>記住於本機瀏覽器 (localStorage)；不剔選則只於本次分頁生效 (sessionStorage)</span>
+      </label>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-danger btn-sm" id="btnClearGasUrl">一鍵清除網址</button>
+        <button type="button" class="btn btn-outline btn-sm" id="btnCloseGasSettings">取消</button>
+        <button type="button" class="btn btn-gold btn-sm" id="btnSaveGasUrl">儲存設定</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       彈窗 2：取得 GAS 自動抓取程式碼 (Code.gs)
+       ======================================================================== -->
+  <div id="gasCodeModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <h3>📋 Google Apps Script (Code.gs) 自動抓取程式碼</h3>
+      <p><strong>1 分鐘部署步驟：</strong>前往 <code>script.google.com</code> → 建立新專案 → 貼上以下程式碼 → 按右上角「部署」→「新增部署作業」→ 類型選「網頁應用程式」→ 存取權選「所有人」→ 複製產生的 <code>/exec</code> 網址並貼入「⚙️ GAS 代理設定」。</p>
+      <textarea id="gasCodeTextarea" class="code-viewer" readonly></textarea>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" id="btnCloseGasCode">關閉</button>
+        <button type="button" class="btn btn-gold" id="btnCopyGasCode">📋 一鍵複製 Code.gs</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       彈窗 3：貼上網頁文字自動解析
+       ======================================================================== -->
+  <div id="smartPasteModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <h3>📋 貼上馬會網頁文字自動解析</h3>
+      <p>直接從馬會「貼士指數」或「排位表」網頁複製馬匹列表並貼於下方，系統會自動抽取 <strong>馬號、馬名、騎/練、檔位、負磅、貼士指數、獨贏賠率、位置賠率</strong>。</p>
+      <textarea id="smartPasteInput" class="code-viewer" style="min-height:175px;" placeholder="範例格式（支援 Tab、逗號或空白分隔）：&#10;4 天星 艾道拿/大衛希斯 4 128 8.5 7.7 1.7&#10;6 巴閉精 潘頓/呂健威 10 130 3.2 3.2 1.5"></textarea>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" id="btnCloseSmartPaste">取消</button>
+        <button type="button" class="btn btn-gold" id="btnRunSmartPaste">⚡ 自動解析並匯入</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 彈窗 4：通用確認彈窗 (取代 confirm) -->
+  <div id="confirmModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-box" style="max-width:420px;">
+      <h3 id="confirmTitle">🗑️ 確認操作？</h3>
+      <p id="confirmDesc">確定要執行此動作嗎？</p>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline btn-sm" id="btnCancelConfirm">取消</button>
+        <button type="button" class="btn btn-danger btn-sm" id="btnOkConfirm">確定</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* ======================================================================
+         1. Google Apps Script (Code.gs) — 抓取排位、WIN & PLA 賠率、貼士指數
+         ====================================================================== */
+      const GAS_SCRIPT_SOURCE = `/**
+ * 香港賽馬會自動抓取代理 v2.5 (Google Apps Script - Code.gs)
+ * 功能：透過 UrlFetchApp 抓取馬會排位、即時獨贏 (WIN) 與位置 (PLA) 賠率及貼士指數
+ */
+function doGet(e) {
+  var date = (e && e.parameter && e.parameter.date) ? e.parameter.date : Utilities.formatDate(new Date(), 'Asia/Hong_Kong', 'yyyy-MM-dd');
+  var venue = (e && e.parameter && e.parameter.venue) ? e.parameter.venue.toUpperCase() : 'ST';
+  var raceNo = parseInt((e && e.parameter && e.parameter.raceNo) ? e.parameter.raceNo : '1', 10);
+
+  var result = {
+    ok: true, date: date, venue: venue, raceNo: raceNo,
+    raceClass: '', raceTrack: '草地', raceDistance: '1200m',
+    fetchedAt: Utilities.formatDate(new Date(), 'Asia/Hong_Kong', 'HH:mm:ss'),
+    horses: [], warnings: []
+  };
+
+  try {
+    var gqlUrl = 'https://info.cld.hkjc.com/graphql/base/';
+    var gqlQuery = 'query racing($date: String, $venueCode: String, $oddsTypes: [OddsType], $raceNo: Int) {' +
+      ' raceMeetings(date: $date, venueCode: $venueCode) {' +
+      '   races(raceNo: $raceNo) {' +
+      '     no class_ch distance track_ch course_ch' +
+      '     runners { no name_ch draw handicapWeight jockey { name_ch } trainer { name_ch } }' +
+      '   }' +
+      '   pmPools(oddsTypes: $oddsTypes, raceNo: $raceNo) {' +
+      '     oddsType oddsNodes { combString oddsValue }' +
+      '   }' +
+      ' }' +
+      '}';
+
+    var gqlRes = UrlFetchApp.fetch(gqlUrl, {
+      method: 'post',
+      contentType: 'application/json',
+      payload: JSON.stringify({
+        operationName: 'racing',
+        variables: { date: date, venueCode: venue, oddsTypes: ['WIN', 'PLA'], raceNo: raceNo },
+        query: gqlQuery
+      }),
+      muteHttpExceptions: true
+    });
+
+    var winMap = {}, plaMap = {};
+    if (gqlRes.getResponseCode() === 200) {
+      var gqlJson = JSON.parse(gqlRes.getContentText());
+      var meetings = (gqlJson.data && gqlJson.data.raceMeetings) ? gqlJson.data.raceMeetings : [];
+      if (meetings.length > 0) {
+        var meeting = meetings[0];
+        (meeting.pmPools || []).forEach(function (pool) {
+          (pool.oddsNodes || []).forEach(function (n) {
+            var num = parseInt(n.combString, 10);
+            if (!isNaN(num)) {
+              if (pool.oddsType === 'WIN') winMap[num] = parseFloat(n.oddsValue) || 10.0;
+              if (pool.oddsType === 'PLA') plaMap[num] = parseFloat(n.oddsValue) || 0;
+            }
+          });
+        });
+        if (meeting.races && meeting.races.length > 0) {
+          var race = meeting.races[0];
+          result.raceClass = race.class_ch || '';
+          result.raceTrack = (race.track_ch && race.track_ch.indexOf('泥') !== -1) ? '泥地' : '草地';
+          result.raceDistance = race.distance ? (race.distance + 'm') : '1200m';
+          (race.runners || []).forEach(function (r) {
+            var no = parseInt(r.no, 10);
+            var jockey = (r.jockey && r.jockey.name_ch) ? r.jockey.name_ch : '';
+            var trainer = (r.trainer && r.trainer.name_ch) ? r.trainer.name_ch : '';
+            result.horses.push({
+              no: no, name: r.name_ch || ('馬匹' + no),
+              jt: jockey + (trainer ? '/' + trainer : ''),
+              draw: parseInt(r.draw, 10) || 6,
+              weight: parseInt(r.handicapWeight, 10) || 126,
+              style: '居中', tips: 10.0,
+              odds: winMap[no] || 10.0,
+              placeOdds: plaMap[no] || 0,
+              isNewcomer: false
+            });
+          });
+        }
+      }
+    } else {
+      result.warnings.push('GraphQL 回應碼: ' + gqlRes.getResponseCode());
+    }
+
+    var tipsUrl = 'https://racing.hkjc.com/racing/chinese/tipsindex/tips_index.asp?RaceNo=' + raceNo;
+    var tipsRes = UrlFetchApp.fetch(tipsUrl, { muteHttpExceptions: true });
+    if (tipsRes.getResponseCode() === 200) {
+      var html = tipsRes.getContentText('UTF-8');
+      var tipsMap = {};
+      var rowRegex = /<tr[^>]*>([\\s\\S]*?)<\\/tr>/gi;
+      var match;
+      while ((match = rowRegex.exec(html)) !== null) {
+        var text = match[1].replace(/<[^>]+>/g, ' ').replace(/\\s+/g, ' ').trim();
+        var m = text.match(/^(\\d{1,2})\\s+[\\u4e00-\\u9fa5A-Za-z0-9]+\\s+(\\d+\\.\\d+)/);
+        if (m) tipsMap[parseInt(m[1], 10)] = parseFloat(m[2]);
+      }
+      result.horses.forEach(function (h) {
+        if (tipsMap[h.no]) h.tips = tipsMap[h.no];
+      });
+    }
+  } catch (err) {
+    result.ok = false;
+    result.error = err.toString();
+  }
+
+  return ContentService.createTextOutput(JSON.stringify(result)).setMimeType(ContentService.MimeType.JSON);
+}`;
+
+      /* ======================================================================
+         2. 2026-11-29 沙田實戰範例（單場範例 + 完整 R6–R11 六環彩範例）
+         ====================================================================== */
+      const SINGLE_PRESETS = {
+        r1: {
+          title: 'R1 (五班草 1400m · 驗證指數第1保留)',
+          date: '2026-11-29', venue: 'ST', raceNo: '1', raceClass: '五班', raceTrack: '草地', raceDistance: '1400m',
+          horses: [
+            { no: 2, name: '文武全能', jt: '班德禮/廖康銘', draw: 11, weight: 135, style: '居中', tips: 3.8, odds: 6.3, placeOdds: 2.3, isNewcomer: false },
+            { no: 12, name: '東方魅影', jt: '潘頓/文家良', draw: 2, weight: 118, style: '跟前', tips: 17.1, odds: 4.7, placeOdds: 1.8, isNewcomer: false },
+            { no: 4, name: '星光快驅', jt: '艾道拿/黎昭昇', draw: 6, weight: 133, style: '後上', tips: 9.5, odds: 11.0, placeOdds: 3.1, isNewcomer: false },
+            { no: 1, name: '馬上盈', jt: '霍宏聲/游達榮', draw: 9, weight: 135, style: '居中', tips: 8.8, odds: 9.5, placeOdds: 2.8, isNewcomer: false },
+            { no: 3, name: '君達得', jt: '艾兆禮/丁冠豪', draw: 5, weight: 134, style: '跟前', tips: 4.2, odds: 7.8, placeOdds: 2.5, isNewcomer: false },
+            { no: 14, name: '輕鬆大少', jt: '巴度/徐雨石', draw: 4, weight: 117, style: '居中', tips: 14.5, odds: 18.0, placeOdds: 4.5, isNewcomer: false }
+          ]
+        },
+        r4: {
+          title: 'R4 (四班草 1400m · 驗證單一放頭偷襲)',
+          date: '2026-11-29', venue: 'ST', raceNo: '4', raceClass: '四班', raceTrack: '草地', raceDistance: '1400m',
+          horses: [
+            { no: 1, name: '建測羣英', jt: '湯普新/大衛希斯', draw: 13, weight: 135, style: '前領', tips: 18.5, odds: 36.6, placeOdds: 8.5, isNewcomer: false },
+            { no: 5, name: '華麗再贏', jt: '潘頓/沈集成', draw: 12, weight: 128, style: '居中', tips: 3.4, odds: 3.1, placeOdds: 1.5, isNewcomer: false },
+            { no: 4, name: '砂漿麒星', jt: '巴度/告東尼', draw: 8, weight: 129, style: '後上', tips: 4.6, odds: 6.2, placeOdds: 2.1, isNewcomer: false },
+            { no: 11, name: '飛馬精英', jt: '霍宏聲/廖康銘', draw: 3, weight: 126, style: '後上', tips: 8.2, odds: 9.8, placeOdds: 2.6, isNewcomer: false },
+            { no: 8, name: '牽旺富星', jt: '何澤堯/呂健威', draw: 5, weight: 127, style: '跟前', tips: 11.4, odds: 14.0, placeOdds: 3.4, isNewcomer: false },
+            { no: 2, name: '幸運多彩', jt: '艾道拿/蔡約翰', draw: 7, weight: 133, style: '居中', tips: 7.5, odds: 8.5, placeOdds: 2.4, isNewcomer: false }
+          ]
+        },
+        r10: {
+          title: 'R10 (三班草 1400m · 驗證位置聰明錢)',
+          date: '2026-11-29', venue: 'ST', raceNo: '10', raceClass: '三班', raceTrack: '草地', raceDistance: '1400m',
+          horses: [
+            { no: 4, name: '天星', jt: '艾道拿/大衛希斯', draw: 4, weight: 128, style: '居中', tips: 8.5, odds: 7.7, placeOdds: 1.7, isNewcomer: false },
+            { no: 6, name: '巴閉精', jt: '潘頓/呂健威', draw: 10, weight: 130, style: '跟前', tips: 3.5, odds: 3.2, placeOdds: 1.5, isNewcomer: false },
+            { no: 12, name: '開心勇駒', jt: '巴度/告東尼', draw: 2, weight: 119, style: '跟前', tips: 11.2, odds: 12.0, placeOdds: 3.2, isNewcomer: false },
+            { no: 7, name: '競駿皇者', jt: '麥文堅/蔡約翰', draw: 6, weight: 126, style: '後上', tips: 6.8, odds: 9.4, placeOdds: 2.6, isNewcomer: false },
+            { no: 2, name: '金勝名駒', jt: '何澤堯/蘇偉賢', draw: 9, weight: 134, style: '前領', tips: 9.2, odds: 11.5, placeOdds: 3.0, isNewcomer: false }
+          ]
+        },
+        r11: {
+          title: 'R11 (三班草 1200m · 驗證重磅對陣質新)',
+          date: '2026-11-29', venue: 'ST', raceNo: '11', raceClass: '三班', raceTrack: '草地', raceDistance: '1200m',
+          horses: [
+            { no: 1, name: '超和平', jt: '麥文堅/巫偉傑', draw: 1, weight: 133, style: '跟前', tips: 3.6, odds: 4.9, placeOdds: 1.8, isNewcomer: false },
+            { no: 2, name: '重新出發', jt: '潘頓/蔡約翰', draw: 11, weight: 131, style: '居中', tips: 4.1, odds: 4.2, placeOdds: 1.7, isNewcomer: true },
+            { no: 6, name: '閃耀威龍', jt: '巴度/羅富全', draw: 5, weight: 121, style: '居中', tips: 7.4, odds: 8.6, placeOdds: 2.4, isNewcomer: false },
+            { no: 4, name: '勁速威龍', jt: '艾道拿/呂健威', draw: 4, weight: 127, style: '後上', tips: 6.5, odds: 7.5, placeOdds: 2.3, isNewcomer: false },
+            { no: 9, name: '快步流星', jt: '何澤堯/伍鵬志', draw: 3, weight: 119, style: '前領', tips: 10.5, odds: 13.0, placeOdds: 3.4, isNewcomer: false }
+          ]
+        }
+      };
+
+      const SIXUP_PRESET_1129 = {
+        6: {
+          date: '2026-11-29', venue: 'ST', raceNo: '6', raceClass: '四班', raceTrack: '草地', raceDistance: '1600m',
+          horses: [
+            { no: 6, name: '澄心知遇', jt: '麥文堅/蔡約翰', draw: 3, weight: 125, style: '居中', tips: 4.1, odds: 5.8, placeOdds: 2.0, isNewcomer: false },
+            { no: 14, name: '開心三多', jt: '巴度/桂福特', draw: 12, weight: 116, style: '後上', tips: 9.2, odds: 12.0, placeOdds: 3.1, isNewcomer: false },
+            { no: 4, name: '活力精神', jt: '潘頓/廖康銘', draw: 9, weight: 131, style: '跟前', tips: 3.5, odds: 3.4, placeOdds: 1.6, isNewcomer: false },
+            { no: 2, name: '三寶', jt: '何澤堯/呂健威', draw: 6, weight: 132, style: '居中', tips: 8.4, odds: 10.5, placeOdds: 2.9, isNewcomer: false }
+          ]
+        },
+        7: {
+          date: '2026-11-29', venue: 'ST', raceNo: '7', raceClass: '二班', raceTrack: '草地', raceDistance: '1600m',
+          horses: [
+            { no: 5, name: '包裝戰仕', jt: '潘頓/沈集成', draw: 2, weight: 127, style: '跟前', tips: 2.2, odds: 2.1, placeOdds: 1.2, isNewcomer: false },
+            { no: 4, name: '櫻花酒杯', jt: '何澤堯/呂健威', draw: 10, weight: 127, style: '居中', tips: 4.2, odds: 5.6, placeOdds: 1.6, isNewcomer: false },
+            { no: 8, name: '加利斯', jt: '奧爾民/韋達', draw: 7, weight: 123, style: '後上', tips: 7.5, odds: 9.8, placeOdds: 2.5, isNewcomer: false },
+            { no: 2, name: '超輕鬆', jt: '麥文堅/蔡約翰', draw: 12, weight: 134, style: '前領', tips: 6.4, odds: 8.2, placeOdds: 2.3, isNewcomer: false }
+          ]
+        },
+        8: {
+          date: '2026-11-29', venue: 'ST', raceNo: '8', raceClass: '三班', raceTrack: '泥地', raceDistance: '1200m',
+          horses: [
+            { no: 11, name: '怡傲錢莊', jt: '潘頓/游達榮', draw: 4, weight: 119, style: '居中', tips: 4.5, odds: 5.8, placeOdds: 1.9, isNewcomer: false },
+            { no: 6, name: '葳莉非凡', jt: '艾道拿/沈集成', draw: 10, weight: 129, style: '前領', tips: 2.7, odds: 3.1, placeOdds: 1.5, isNewcomer: false },
+            { no: 8, name: '正本善心', jt: '霍宏聲/徐雨石', draw: 11, weight: 126, style: '前領', tips: 7.2, odds: 7.5, placeOdds: 2.3, isNewcomer: false },
+            { no: 5, name: '雪毽神駒', jt: '巴度/羅富全', draw: 2, weight: 128, style: '前領', tips: 10.4, odds: 14.0, placeOdds: 3.5, isNewcomer: false }
+          ]
+        },
+        9: {
+          date: '2026-11-29', venue: 'ST', raceNo: '9', raceClass: '三班', raceTrack: '草地', raceDistance: '1600m',
+          horses: [
+            { no: 6, name: '一世美麗', jt: '潘頓/蔡約翰', draw: 1, weight: 126, style: '跟前', tips: 3.6, odds: 4.2, placeOdds: 1.6, isNewcomer: false },
+            { no: 8, name: '自然動力', jt: '艾兆禮/姚本輝', draw: 9, weight: 124, style: '居中', tips: 4.4, odds: 4.8, placeOdds: 1.8, isNewcomer: false },
+            { no: 5, name: '威武覺醒', jt: '何澤堯/呂健威', draw: 5, weight: 128, style: '後上', tips: 8.6, odds: 10.5, placeOdds: 2.8, isNewcomer: false }
+          ]
+        },
+        10: SINGLE_PRESETS.r10,
+        11: SINGLE_PRESETS.r11
+      };
+
+      const TAG_META = {
+        value:  { label: '💎 值博馬', cls: 'tag-value', color: '#38bdf8' },
+        smart:  { label: '🔥 聰明錢落飛', cls: 'tag-smart', color: '#fb923c' },
+        trap:   { label: '⚠️ 過熱陷阱', cls: 'tag-trap', color: '#f87171' },
+        normal: { label: '🎯 正常熱門', cls: 'tag-normal', color: '#4ade80' },
+        cold:   { label: '🐴 冷門觀察', cls: 'tag-cold', color: '#c084fc' }
+      };
+
+      const STORAGE_KEY = 'hkjc_gas_proxy_url_v25';
+
+      /* ======================================================================
+         3. 應用程式狀態與 DOM 參照
+         ====================================================================== */
+      let state = {
+        horses: [],
+        selectedHorseId: null,
+        nextId: 500,
+        refreshTimer: null,
+        refreshCountdown: 60,
+        sixUpTotalRaces: 11,
+        sixUpLegs: {}, // key: raceNo (number) -> { raceClass, raceTrack, raceDistance, horses: [...] }
+        pendingConfirmAction: null
+      };
+
+      const els = {
+        raceDate: document.getElementById('raceDate'),
+        raceVenue: document.getElementById('raceVenue'),
+        raceNo: document.getElementById('raceNo'),
+        raceClass: document.getElementById('raceClass'),
+        raceTrack: document.getElementById('raceTrack'),
+        raceDistance: document.getElementById('raceDistance'),
+        class5Banner: document.getElementById('class5Banner'),
+        heavyweightAlertBanner: document.getElementById('heavyweightAlertBanner'),
+        tipsRetentionBanner: document.getElementById('tipsRetentionBanner'),
+        statusDot: document.getElementById('statusDot'),
+        statusText: document.getElementById('statusText'),
+        chkAutoRefresh: document.getElementById('chkAutoRefresh'),
+        autoRefreshLabel: document.getElementById('autoRefreshLabel'),
+        btnAutoFetch: document.getElementById('btnAutoFetch'),
+        singleTabBadge: document.getElementById('singleTabBadge'),
+        sixUpTabBadge: document.getElementById('sixUpTabBadge'),
+        horseCountBadge: document.getElementById('horseCountBadge'),
+        horseTableBody: document.getElementById('horseTableBody'),
+        scatterSvg: document.getElementById('scatterSvg'),
+        selectedBox: document.getElementById('selectedBox'),
+        paceBox: document.getElementById('paceBox'),
+        strategyContainer: document.getElementById('strategyContainer'),
+        rankingGrid: document.getElementById('rankingGrid'),
+        sixUpTotalRaces: document.getElementById('sixUpTotalRaces'),
+        sixUpTableBody: document.getElementById('sixUpTableBody'),
+        sixUpTicketLine: document.getElementById('sixUpTicketLine'),
+        sixUpProgressWrap: document.getElementById('sixUpProgressWrap'),
+        sixUpProgressText: document.getElementById('sixUpProgressText'),
+        sixUpProgressPct: document.getElementById('sixUpProgressPct'),
+        sixUpProgressFill: document.getElementById('sixUpProgressFill'),
+        gasSettingsModal: document.getElementById('gasSettingsModal'),
+        gasUrlInput: document.getElementById('gasUrlInput'),
+        chkPersistGasUrl: document.getElementById('chkPersistGasUrl'),
+        gasCodeModal: document.getElementById('gasCodeModal'),
+        gasCodeTextarea: document.getElementById('gasCodeTextarea'),
+        smartPasteModal: document.getElementById('smartPasteModal'),
+        smartPasteInput: document.getElementById('smartPasteInput'),
+        confirmModal: document.getElementById('confirmModal'),
+        confirmTitle: document.getElementById('confirmTitle'),
+        confirmDesc: document.getElementById('confirmDesc'),
+        toast: document.getElementById('toast')
+      };
+
+      /* ======================================================================
+         4. 核心分析引擎（可同時供「單場分析」與「六環彩 6 關預測」呼叫）
+         ====================================================================== */
+      function evaluatePace(horses) {
+        const counts = { '前領': 0, '跟前': 0, '居中': 0, '後上': 0 };
+        const frontRunners = [];
+        horses.forEach(h => {
+          if (counts[h.style] !== undefined) counts[h.style]++;
+          if (h.style === '前領') frontRunners.push(h);
+        });
+
+        if (horses.length === 0) {
+          return { type: 'none', label: '未有數據', desc: '請抓取或輸入馬匹數據。', cls: 'pace-normal', counts, loneFrontId: null };
+        }
+        if (frontRunners.length === 1) {
+          return {
+            type: 'lone',
+            label: '慢步速／單騎領放',
+            desc: `全場僅 ${frontRunners[0].no}號「${frontRunners[0].name}」一匹前領馬，無人搶放極易控制步速偷襲，已自動取消外檔扣分並加權 +12 分。`,
+            cls: 'pace-lone',
+            counts,
+            loneFrontId: frontRunners[0].id
+          };
+        }
+        if (frontRunners.length >= 3) {
+          return {
+            type: 'fast',
+            label: '快步速／前領鬥燒',
+            desc: `同場有 ${frontRunners.length} 匹前領馬互燒消耗，已扣減前領馬分數並大幅加權居中及後上馬。`,
+            cls: 'pace-fast',
+            counts,
+            loneFrontId: null
+          };
+        }
+        if (frontRunners.length === 0) {
+          return {
+            type: 'slow',
+            label: '慢步速',
+            desc: '全場欠缺正宗領放馬，前段步速偏慢，形勢有利跟前馬慳力佔先。',
+            cls: 'pace-slow',
+            counts,
+            loneFrontId: null
+          };
+        }
+        return {
+          type: 'normal',
+          label: '正常步速',
+          desc: '前領馬數量適中，步速分佈平均，勝負較取決於檔位遮擋、負磅與馬匹級數。',
+          cls: 'pace-normal',
+          counts,
+          loneFrontId: null
+        };
+      }
+
+      /**
+       * 純函式：分析任何一場賽事的馬匹列表
+       */
+      function analyzeRaceData(horsesList) {
+        const pace = evaluatePace(horsesList);
+        if (!horsesList || horsesList.length === 0) {
+          return { pace, analyzed: [], ranked: [], bankers: [], legs: [], traps: [], combos: [], retainedHorses: [], heavyweightAlert: null, sixUpPick: null };
+        }
+
+        const minTips = Math.min(...horsesList.map(h => Math.max(1.0, parseFloat(h.tips) || 99)));
+
+        const analyzed = horsesList.map(h => {
+          const tips = Math.max(1.0, parseFloat(h.tips) || 10.0);
+          const odds = Math.max(1.0, parseFloat(h.odds) || 10.0);
+          const placeOdds = Math.max(0, parseFloat(h.placeOdds) || 0);
+          const draw = Math.max(1, parseInt(h.draw, 10) || 6);
+          const weight = Math.max(105, parseInt(h.weight, 10) || 126);
+          const style = h.style || '居中';
+          const isNewcomer = Boolean(h.isNewcomer);
+          const ratio = tips / odds;
+          const wpRatio = placeOdds > 0 ? (odds / placeOdds) : 0;
+
+          // 基礎分歧標籤
+          let tagKey = 'cold';
+          if (tips < 5.0 && odds > 5.5) tagKey = 'value';
+          else if (tips >= 10.0 && odds <= 6.0) tagKey = 'smart';
+          else if ((tips > 6.0 && odds < 3.0) || (odds <= 3.5 && tips >= 5.0) || (odds <= 4.0 && weight >= 133 && draw >= 10)) tagKey = 'trap';
+          else if (tips < 5.0 && odds <= 5.5) tagKey = 'normal';
+
+          let score = 52;
+          const notes = [];
+          const v2Badges = [];
+
+          if (tagKey === 'value') {
+            score += Math.min(22, 15 + (odds - 5.5) * 1.3 + (5.0 - tips) * 1.1);
+            notes.push('傳媒共識強但賠率未過熱，值博空間佳');
+          } else if (tagKey === 'smart') {
+            score += Math.min(24, 16 + Math.min(ratio, 4.5) * 2.0);
+            notes.push(`傳媒冷落但資金搶飛（指數/賠率比 ${ratio.toFixed(1)}）`);
+          } else if (tagKey === 'trap') {
+            score -= 18;
+            notes.push('賠率偏熱且存暗湧，須防過熱倒灶');
+          } else if (tagKey === 'normal') {
+            score += 13 + Math.max(0, (odds - 2.5) * 1.2);
+            notes.push('傳媒與市場共識一致，屬正路實力馬');
+          } else {
+            if (ratio >= 1.4 && odds <= 12) { score += 8; notes.push('半冷門見資金支持'); }
+            else if (tips <= 10.0) { score += 4; notes.push('次熱半冷適合配腳'); }
+            else { score -= 2; notes.push('冷門觀察對象'); }
+          }
+
+          // 規則 1：單一放頭偷襲
+          const isLoneFront = (pace.loneFrontId === h.id);
+          if (isLoneFront) {
+            score += 12;
+            v2Badges.push({ label: '⚡單一放頭偷襲', cls: 'tag-lone' });
+            notes.push('【單一放頭 +12】全場唯一前領馬，已取消外檔扣分，防慢步速一放到底');
+          }
+
+          // 檔位評估
+          if (draw <= 4) { score += 8; notes.push(`排${draw}檔內檔慳位`); }
+          else if (draw <= 7) { score += 3; notes.push(`排${draw}檔中檔機動`); }
+          else if (draw >= 10 && !isLoneFront) { score -= 9; notes.push(`排${draw}檔外檔易蝕位`); }
+
+          // 負磅評估
+          if (weight <= 122) { score += 8; notes.push(`負${weight}磅輕磅佔優`); }
+          else if (weight >= 133) { score -= 6; notes.push(`負${weight}磅重磅負擔重`); }
+
+          // 一般步速配合
+          if (pace.type === 'fast') {
+            if (style === '後上') { score += 10; notes.push('快步速下後上最受惠'); }
+            else if (style === '居中') { score += 7; notes.push('快步速下居中伺機發力'); }
+            else if (style === '前領') { score -= 11; notes.push('快步速前領鬥燒易力弱'); }
+          } else if (pace.type === 'slow') {
+            if (style === '跟前') { score += 8; notes.push('慢步速跟前佔先機'); }
+            else if (style === '後上') { score -= 7; notes.push('慢步速後上較難追'); }
+          }
+
+          // 規則 2：貼士指數第 1 位保留
+          const isTipsNo1Retained = (Math.abs(tips - minTips) < 0.001 && odds >= 4.5);
+          if (isTipsNo1Retained) {
+            score += 8;
+            v2Badges.push({ label: '🛡️指數第1保留', cls: 'tag-retain' });
+            notes.push('【指數第1保留】傳媒首選且賠率≥4.5倍，切忌完全剔除');
+          }
+
+          // 規則 4：聰明錢位置分歧
+          const isPlaceSmartMoney = (odds >= 5.5 && placeOdds > 0 && (placeOdds <= 2.2 || wpRatio >= 3.8));
+          if (isPlaceSmartMoney) {
+            score += 14;
+            v2Badges.push({ label: '💰位置聰明錢', cls: 'tag-place' });
+            notes.push(`【位置聰明錢 +14】獨贏${odds}倍但位置僅${placeOdds}倍（比值${wpRatio.toFixed(1)}），大戶集中落位置飛`);
+          }
+
+          if (isNewcomer) notes.push('屬質新／初出馬，具未知爆發力');
+
+          score = Math.round(Math.max(10, Math.min(99, score)));
+
+          // 🏆 六環彩「入 Q 穩定度」專屬評分 (Top-2 Stability Score)
+          let sixUpScore = score;
+          const sixUpTags = [];
+          if (isPlaceSmartMoney) { sixUpScore += 6; sixUpTags.push('💰位置聰明錢'); }
+          if (draw <= 4) { sixUpScore += 5; sixUpTags.push('內檔慳位'); }
+          if (weight <= 125) { sixUpScore += 4; sixUpTags.push('輕磅優勢'); }
+          if (isLoneFront) { sixUpScore += 4; sixUpTags.push('⚡單一放頭'); }
+          if (pace.type === 'fast' && style === '前領') { sixUpScore -= 8; }
+          if (tagKey === 'trap') { sixUpScore -= 12; }
+          if (tips <= 4.5 && draw <= 4) { sixUpScore += 4; sixUpTags.push('傳媒共識＋內檔'); }
+          sixUpScore = Math.round(Math.max(15, Math.min(99, sixUpScore)));
+
+          return {
+            ...h, tips, odds, placeOdds, draw, weight, style, isNewcomer, ratio, wpRatio,
+            tagKey, tag: TAG_META[tagKey], v2Badges,
+            isLoneFront, isTipsNo1Retained, isPlaceSmartMoney,
+            score, sixUpScore, sixUpTags,
+            comment: notes.join('；') + '。'
+          };
+        });
+
+        const ranked = [...analyzed].sort((a, b) => b.score - a.score);
+        const nonTraps = ranked.filter(h => h.tagKey !== 'trap');
+        const bankers = nonTraps.slice(0, 2);
+        const bankerIds = new Set(bankers.map(b => b.id));
+
+        const retainedHorses = analyzed.filter(h => h.isTipsNo1Retained);
+        let legs = ranked.filter(h => !bankerIds.has(h.id) && h.tagKey !== 'trap').slice(0, 4);
+        retainedHorses.forEach(rh => {
+          if (!bankerIds.has(rh.id) && !legs.some(l => l.id === rh.id)) legs.unshift(rh);
+        });
+        legs = legs.slice(0, 4);
+
+        const traps = analyzed.filter(h => h.tagKey === 'trap' && !h.isTipsNo1Retained);
+
+        // 規則 3：重磅馬對陣輕磅／質新馬警示
+        const topByOdds = [...analyzed].sort((a, b) => a.odds - b.odds).slice(0, 2);
+        const coreCheckSet = [...bankers.slice(0, 1), ...topByOdds];
+        const heavyCore = coreCheckSet.find(h => h.weight >= 132);
+        let heavyweightAlert = null;
+        if (heavyCore) {
+          const threats = analyzed.filter(h =>
+            h.id !== heavyCore.id && (h.isNewcomer || (h.weight <= 122 && (h.tips <= 12.0 || h.odds <= 15.0)))
+          );
+          if (threats.length > 0) heavyweightAlert = { heavyCore, threats };
+        }
+
+        // 六環彩唯一精選馬 (每場只揀 1 隻)
+        const sixUpRanked = [...analyzed].sort((a, b) => b.sixUpScore - a.sixUpScore);
+        const sixUpPick = sixUpRanked[0] || null;
+
+        // 單場拆膽 Q / PQ 建議
+        const combos = [];
+        if (bankers.length >= 1 && legs.length >= 1) {
+          const primary = bankers[0];
+          const legText = legs.map(l => `${l.no}號${l.isTipsNo1Retained ? '(🛡️保留)' : ''}`).join('、');
+          combos.push({
+            title: `主攻單膽拆熱：${primary.no}號「${primary.name}」膽 拖 ${legText}`,
+            detail: primary.isPlaceSmartMoney
+              ? '核心膽具「💰位置聰明錢」訊號，主攻位置Q／六環彩極穩陣'
+              : '主攻位置Q／連贏，博熱門失準時拉高回報'
+          });
+          if (bankers.length >= 2 && legs.length >= 2) {
+            const sec = bankers[1];
+            combos.push({
+              title: `次選雙膽分飛：${sec.no}號「${sec.name}」膽 拖 ${legs.slice(0, 3).map(l => l.no + '號').join('、')}`,
+              detail: heavyweightAlert ? '觸發重磅對陣質新／輕磅警示，建議改用雙膽分散風險' : '分散注碼，避免全熱互串導致賠率過低'
+            });
+          }
+        }
+
+        return { pace, analyzed, ranked, bankers, legs, traps, combos, retainedHorses, heavyweightAlert, sixUpPick };
+      }
+
+      /* ======================================================================
+         5. 六環彩預測引擎邏輯 (Leg Range, Auto-Sync, Render, Export)
+         ====================================================================== */
+      function getSixUpLegNumbers() {
+        const total = parseInt(state.sixUpTotalRaces, 10) || 11;
+        const start = total - 5;
+        return [start, start + 1, start + 2, start + 3, start + 4, start + 5];
+      }
+
+      function saveCurrentRaceToSixUp(silent = false) {
+        const rNo = parseInt(els.raceNo.value, 10);
+        const legNums = getSixUpLegNumbers();
+        if (!legNums.includes(rNo)) {
+          if (!silent) showToast(`第 ${rNo} 場不在目前六環彩範圍（第 ${legNums[0]}–${legNums[5]} 場）內`);
+          return;
+        }
+        if (state.horses.length === 0) {
+          if (!silent) showToast('當前場次未有馬匹數據');
+          return;
+        }
+        state.sixUpLegs[rNo] = {
+          date: els.raceDate.value,
+          venue: els.raceVenue.value,
+          raceNo: String(rNo),
+          raceClass: els.raceClass.value,
+          raceTrack: els.raceTrack.value,
+          raceDistance: els.raceDistance.value,
+          horses: state.horses.map(h => ({ ...h }))
+        };
+        renderSixUpPanel();
+        if (!silent) showToast(`已將第 ${rNo} 場存入六環彩（第 ${legNums.indexOf(rNo) + 1} 關）`);
+      }
+
+      function renderSixUpPanel() {
+        const legNums = getSixUpLegNumbers();
+        let filledCount = 0;
+        const ticketParts = [];
+
+        const rowsHtml = legNums.map((rNo, idx) => {
+          const legData = state.sixUpLegs[rNo];
+          const legLabel = `第 ${idx + 1} 關`;
+
+          if (!legData || !legData.horses || legData.horses.length === 0) {
+            ticketParts.push(`R${rNo} (未載入)`);
+            return `
+              <tr>
+                <td><strong>${legLabel}</strong><div style="font-size:0.76rem;color:var(--text-muted);">第 ${rNo} 場</div></td>
+                <td style="color:var(--text-muted);">—</td>
+                <td colspan="4" style="color:var(--text-muted);font-size:0.83rem;">尚未載入此關數據（可按上方「載入實戰範例」或切換至第 ${rNo} 場後存入）</td>
+                <td style="text-align:center;">
+                  <button type="button" class="btn btn-outline btn-sm btn-edit-leg" data-rno="${rNo}">前往第 ${rNo} 場</button>
+                </td>
+              </tr>`;
+          }
+
+          filledCount++;
+          const res = analyzeRaceData(legData.horses);
+          const pick = res.sixUpPick;
+          const starsCount = pick.sixUpScore >= 85 ? 5 : pick.sixUpScore >= 75 ? 4 : pick.sixUpScore >= 62 ? 3 : 2;
+          const stars = '★'.repeat(starsCount) + '☆'.repeat(5 - starsCount);
+
+          ticketParts.push(`R${rNo} (${pick.no} ${pick.name})`);
+
+          // 核心優勢標籤
+          const advBadges = [
+            `<span class="tag ${pick.tag.cls}">${pick.tag.label}</span>`,
+            ...pick.v2Badges.map(b => `<span class="tag ${b.cls}">${b.label}</span>`),
+            ...pick.sixUpTags.filter(t => !t.includes('💰') && !t.includes('⚡')).map(t => `<span class="tag tag-normal">${t}</span>`)
+          ].slice(0, 4).join('');
+
+          // 臨場觀察 / 尾關雙膽提示
+          let watchNote = '';
+          if (res.heavyweightAlert && res.heavyweightAlert.heavyCore.id === pick.id) {
+            const threatNames = res.heavyweightAlert.threats.map(t => `${t.no}號${escapeHtml(t.name)}`).join('、');
+            watchNote = `<span style="color:#fed7aa;font-weight:700;">⚖️ 負${pick.weight}磅重磅，防 ${threatNames}，建議過關雙膽補飛</span>`;
+          } else if (pick.isPlaceSmartMoney) {
+            watchNote = `<span style="color:#fde047;">💰 獨贏${pick.odds}/位置${pick.placeOdds}分歧強烈，臨場留意續落飛</span>`;
+          } else if (pick.isLoneFront) {
+            watchNote = `<span style="color:#facc15;">⚡ 單騎領放形勢極佳，留意起步搶出情況</span>`;
+          } else {
+            watchNote = `<span style="color:var(--text-secondary);">${res.pace.label}，覆核開跑前 10 分鐘位置賠率</span>`;
+          }
+
+          return `
+            <tr>
+              <td><strong style="color:var(--gold-bright);">${legLabel}</strong><div style="font-size:0.78rem;color:var(--text-secondary);">第 ${rNo} 場</div></td>
+              <td><div style="font-weight:700;">${escapeHtml(legData.raceClass)}</div><div style="font-size:0.77rem;color:var(--text-muted);">${escapeHtml(legData.raceTrack)} ${escapeHtml(legData.raceDistance)}</div></td>
+              <td>
+                <div class="sixup-pick-horse">
+                  <span class="num-circle">${pick.no}</span>
+                  <div>
+                    <div style="font-weight:800;font-size:0.98rem;">${escapeHtml(pick.name)}</div>
+                    <div style="font-size:0.76rem;color:var(--text-muted);">${escapeHtml(pick.jt || '—')} · ${pick.draw}檔 · ${pick.weight}磅 · 獨贏${pick.odds}倍</div>
+                  </div>
+                </div>
+              </td>
+              <td><div class="badge-wrap">${advBadges}</div></td>
+              <td>
+                <div class="stars">${stars}</div>
+                <div style="font-size:0.78rem;color:var(--gold-bright);font-weight:700;">穩定度 ${pick.sixUpScore} 分</div>
+              </td>
+              <td style="font-size:0.8rem;line-height:1.45;">${watchNote}</td>
+              <td style="text-align:center;">
+                <button type="button" class="btn btn-outline btn-sm btn-edit-leg" data-rno="${rNo}">查看/編輯此場</button>
+              </td>
+            </tr>`;
+        }).join('');
+
+        els.sixUpTableBody.innerHTML = rowsHtml;
+        els.sixUpTabBadge.textContent = `${filledCount} / 6 關`;
+
+        if (filledCount === 0) {
+          els.sixUpTicketLine.textContent = '尚未載入六環彩關次數據。請按上方「🎯 載入 11/29 沙田六環彩實戰範例 (R6–R11)」或透過 GAS 一鍵抓取。';
+        } else {
+          els.sixUpTicketLine.textContent = `六環彩單式 1 注：${ticketParts.join(' × ')}`;
+        }
+      }
+
+      function buildSixUpReport() {
+        const legNums = getSixUpLegNumbers();
+        const venueLabel = els.raceVenue.value === 'ST' ? '沙田' : '跑馬地';
+        const lines = [
+          '================================================',
+          '【香港賽馬六環彩預測引擎 v2.5 — 每場精選 1 匹】',
+          `賽事：${els.raceDate.value} ${venueLabel}｜六環彩第 ${legNums[0]}–${legNums[5]} 場`,
+          '================================================',
+          ''
+        ];
+        const ticket = [];
+        legNums.forEach((rNo, idx) => {
+          const legData = state.sixUpLegs[rNo];
+          if (!legData || !legData.horses.length) {
+            lines.push(`第 ${idx + 1} 關（第 ${rNo} 場）：未載入數據`);
+            ticket.push(`R${rNo}(-)`);
+            return;
+          }
+          const res = analyzeRaceData(legData.horses);
+          const p = res.sixUpPick;
+          ticket.push(`R${rNo}(${p.no} ${p.name})`);
+          lines.push(`第 ${idx + 1} 關（第 ${rNo} 場｜${legData.raceClass} ${legData.raceTrack} ${legData.raceDistance}）：`);
+          lines.push(`  ★ 精選唯一過關馬：${p.no}號 ${p.name}（${p.jt || '—'}，${p.draw}檔，${p.weight}磅，獨贏${p.odds}倍）`);
+          lines.push(`  ● 入Q穩定度：${p.sixUpScore}分｜標籤：${p.tag.label} ${p.v2Badges.map(b => b.label).join(' ')}`);
+          if (res.heavyweightAlert && res.heavyweightAlert.heavyCore.id === p.id) {
+            lines.push(`  ⚠️ 雙膽提示：負重磅對陣 ${res.heavyweightAlert.threats.map(t => t.no + '號' + t.name).join('、')}，建議補飛`);
+          }
+        });
+        lines.push('', `【六環彩單式 1 注】${ticket.join(' × ')}`);
+        return lines.join('\n');
+      }
+
+      /* ======================================================================
+         6. 單場畫面渲染
+         ====================================================================== */
+      function renderTable(analyzed) {
+        els.horseCountBadge.textContent = `(${state.horses.length} 匹)`;
+        if (state.horses.length === 0) {
+          els.horseTableBody.innerHTML = `<tr><td colspan="13" class="empty-state">暫無馬匹數據，請按「⚡ 自動抓取馬會賽事」、貼上網頁文字或載入實戰範例。</td></tr>`;
+          return;
+        }
+        const map = new Map(analyzed.map(h => [h.id, h]));
+        els.horseTableBody.innerHTML = state.horses.map(h => {
+          const info = map.get(h.id);
+          const badgesHtml = `<span class="tag ${info.tag.cls}">${info.tag.label}</span>` +
+            info.v2Badges.map(b => `<span class="tag ${b.cls}">${b.label}</span>`).join('');
+          return `
+            <tr data-id="${h.id}">
+              <td><input type="number" min="1" max="14" class="cell-input cell-num" data-field="no" value="${h.no}"></td>
+              <td><input type="text" class="cell-input cell-name" data-field="name" value="${escapeHTML(h.name)}"></td>
+              <td><input type="text" class="cell-input cell-jt" data-field="jt" value="${escapeHTML(h.jt || '')}" placeholder="騎/練"></td>
+              <td><input type="number" min="1" max="14" class="cell-input cell-num" data-field="draw" value="${h.draw}"></td>
+              <td><input type="number" min="105" max="140" class="cell-input cell-num" data-field="weight" value="${h.weight}"></td>
+              <td>
+                <select class="cell-input cell-select" data-field="style">
+                  <option value="前領" ${h.style === '前領' ? 'selected' : ''}>前領</option>
+                  <option value="跟前" ${h.style === '跟前' ? 'selected' : ''}>跟前</option>
+                  <option value="居中" ${h.style === '居中' ? 'selected' : ''}>居中</option>
+                  <option value="後上" ${h.style === '後上' ? 'selected' : ''}>後上</option>
+                </select>
+              </td>
+              <td><input type="number" step="0.1" min="1" class="cell-input cell-num" data-field="tips" value="${h.tips}"></td>
+              <td><input type="number" step="0.1" min="1" class="cell-input cell-num" data-field="odds" value="${h.odds}"></td>
+              <td><input type="number" step="0.1" min="0" class="cell-input cell-num" data-field="placeOdds" value="${h.placeOdds || ''}" placeholder="-"></td>
+              <td style="text-align:center;"><input type="checkbox" class="cell-chk" data-field="isNewcomer" ${h.isNewcomer ? 'checked' : ''} title="質新或初出馬"></td>
+              <td><div class="badge-wrap">${badgesHtml}</div></td>
+              <td style="text-align:center;font-weight:800;color:var(--gold-bright);">${info.score}</td>
+              <td style="text-align:center;"><button type="button" class="btn btn-danger btn-icon btn-del-row" data-id="${h.id}">✕</button></td>
+            </tr>`;
+        }).join('');
+      }
+
+      function renderScatterPlot(analyzed) {
+        const W = 640, H = 430;
+        const pad = { top: 30, right: 26, bottom: 52, left: 56 };
+        const plotW = W - pad.left - pad.right;
+        const plotH = H - pad.top - pad.bottom;
+
+        if (analyzed.length === 0) {
+          els.scatterSvg.innerHTML = `<rect width="${W}" height="${H}" fill="#082016" rx="8"/><text x="${W / 2}" y="${H / 2}" fill="#84ab9b" font-size="15" text-anchor="middle">暫無數據可繪製分歧散點圖</text>`;
+          return;
+        }
+
+        const maxTips = Math.max(20, Math.ceil(Math.max(...analyzed.map(h => h.tips)) / 5) * 5 + 2);
+        const maxOdds = Math.max(24, Math.ceil(Math.max(...analyzed.map(h => h.odds)) / 5) * 5 + 3);
+        const xScale = v => pad.left + (v / maxTips) * plotW;
+        const yScale = v => pad.top + plotH - (v / maxOdds) * plotH;
+        const splitX = xScale(6.0);
+        const splitY = yScale(5.5);
+
+        let html = '';
+        html += `<rect x="${pad.left}" y="${pad.top}" width="${splitX - pad.left}" height="${splitY - pad.top}" fill="rgba(56, 189, 248, 0.10)"/>`;
+        html += `<rect x="${splitX}" y="${splitY}" width="${pad.left + plotW - splitX}" height="${pad.top + plotH - splitY}" fill="rgba(251, 146, 60, 0.12)"/>`;
+        html += `<rect x="${pad.left}" y="${splitY}" width="${splitX - pad.left}" height="${pad.top + plotH - splitY}" fill="rgba(74, 222, 128, 0.06)"/>`;
+        html += `<rect x="${splitX}" y="${pad.top}" width="${pad.left + plotW - splitX}" height="${splitY - pad.top}" fill="rgba(255, 255, 255, 0.02)"/>`;
+
+        for (let i = 0; i <= 5; i++) {
+          const xv = Math.round((maxTips / 5) * i), x = xScale(xv);
+          html += `<line x1="${x}" y1="${pad.top}" x2="${x}" y2="${pad.top + plotH}" stroke="#1c4a38" stroke-width="1"/>`;
+          html += `<text x="${x}" y="${pad.top + plotH + 20}" fill="#93b8a8" font-size="11" text-anchor="middle">${xv}</text>`;
+
+          const yv = Math.round((maxOdds / 5) * i), y = yScale(yv);
+          html += `<line x1="${pad.left}" y1="${y}" x2="${pad.left + plotW}" y2="${y}" stroke="#1c4a38" stroke-width="1"/>`;
+          html += `<text x="${pad.left - 9}" y="${y + 4}" fill="#93b8a8" font-size="11" text-anchor="end">${yv}倍</text>`;
+        }
+
+        html += `<line x1="${splitX}" y1="${pad.top}" x2="${splitX}" y2="${pad.top + plotH}" stroke="#d4af37" stroke-opacity="0.55" stroke-dasharray="5,4" stroke-width="1.3"/>`;
+        html += `<line x1="${pad.left}" y1="${splitY}" x2="${pad.left + plotW}" y2="${splitY}" stroke="#d4af37" stroke-opacity="0.55" stroke-dasharray="5,4" stroke-width="1.3"/>`;
+
+        html += `<text x="${pad.left + 8}" y="${pad.top + 18}" fill="#38bdf8" font-size="11.5" font-weight="700">💎 值博區 (指數低、賠率甜)</text>`;
+        html += `<text x="${pad.left + plotW - 8}" y="${pad.top + 18}" fill="#84ab9b" font-size="11" text-anchor="end">冷門區</text>`;
+        html += `<text x="${pad.left + 8}" y="${pad.top + plotH - 8}" fill="#4ade80" font-size="11" font-weight="600">熱門區</text>`;
+        html += `<text x="${pad.left + plotW - 8}" y="${pad.top + plotH - 8}" fill="#fb923c" font-size="11.5" font-weight="700" text-anchor="end">🔥 聰明錢落飛區 (指數高、賠率熱)</text>`;
+
+        html += `<rect x="${pad.left}" y="${pad.top}" width="${plotW}" height="${plotH}" fill="none" stroke="#2e785a" stroke-width="1.5"/>`;
+        html += `<text x="${pad.left + plotW / 2}" y="${H - 10}" fill="#f3d57a" font-size="12.5" font-weight="700" text-anchor="middle">馬會貼士指數（愈左愈受傳媒睇好） →</text>`;
+        html += `<text x="16" y="${pad.top + plotH / 2}" fill="#f3d57a" font-size="12.5" font-weight="700" text-anchor="middle" transform="rotate(-90 16 ${pad.top + plotH / 2})">即時獨贏賠率（愈高愈冷門） →</text>`;
+
+        const ordered = [...analyzed].sort((a, b) => (a.id === state.selectedHorseId ? 1 : -1));
+        ordered.forEach(h => {
+          const cx = xScale(h.tips), cy = yScale(h.odds);
+          const sel = h.id === state.selectedHorseId;
+          const r = sel ? 17 : 14;
+          const hasV2 = h.v2Badges.length > 0;
+          html += `
+            <g class="scatter-pt" data-id="${h.id}" style="cursor:pointer;">
+              ${sel ? `<circle cx="${cx}" cy="${cy}" r="${r + 6}" fill="none" stroke="#f3d57a" stroke-width="2.4"/>` : ''}
+              ${hasV2 ? `<circle cx="${cx}" cy="${cy}" r="${r + 3}" fill="none" stroke="#fde047" stroke-width="1.6" stroke-dasharray="3,2"/>` : ''}
+              <circle cx="${cx}" cy="${cy}" r="${r}" fill="${h.tag.color}" fill-opacity="0.93" stroke="#0b2b1e" stroke-width="2"/>
+              <text x="${cx}" y="${cy + 4.5}" fill="#0b2b1e" font-size="12" font-weight="800" text-anchor="middle">${h.no}</text>
+            </g>`;
+        });
+
+        els.scatterSvg.innerHTML = html;
+      }
+
+      function renderSelectedBox(analyzed) {
+        if (analyzed.length === 0) {
+          els.selectedBox.innerHTML = `<div class="empty-state" style="padding:8px;">尚未有馬匹數據。</div>`;
+          return;
+        }
+        let t = analyzed.find(h => h.id === state.selectedHorseId);
+        if (!t) {
+          t = [...analyzed].sort((a, b) => b.score - a.score)[0];
+          state.selectedHorseId = t.id;
+        }
+        const badges = `<span class="tag ${t.tag.cls}">${t.tag.label} · ${t.score}分</span>` +
+          t.v2Badges.map(b => `<span class="tag ${b.cls}">${b.label}</span>`).join('');
+        els.selectedBox.innerHTML = `
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+            <div style="font-size:1rem;font-weight:800;">
+              <span class="num-circle">${t.no}</span>${escapeHTML(t.name)}
+              <span style="font-size:0.79rem;color:var(--text-muted);font-weight:500;margin-left:5px;">${escapeHTML(t.jt || '')}${t.isNewcomer ? ' · 質新/初出' : ''}</span>
+            </div>
+            <div class="badge-wrap">${badges}</div>
+          </div>
+          <div class="metrics-strip">
+            <div class="metric-pill"><span>貼士指數</span><strong>${t.tips}</strong></div>
+            <div class="metric-pill"><span>獨贏 / 位置</span><strong>${t.odds} / ${t.placeOdds ? t.placeOdds : '-'}</strong></div>
+            <div class="metric-pill"><span>檔位 / 負磅</span><strong>${t.draw}檔 / ${t.weight}磅</strong></div>
+            <div class="metric-pill"><span>跑法</span><strong>${t.style}</strong></div>
+          </div>
+          <div style="font-size:0.83rem;color:var(--text-secondary);">
+            <strong style="color:var(--gold-bright);">v2.5 戰術拆解：</strong>${escapeHTML(t.comment)}
+          </div>`;
+      }
+
+      function renderPaceAndStrategy(res) {
+        const { pace, bankers, legs, traps, combos, retainedHorses, heavyweightAlert } = res;
+
+        if (heavyweightAlert) {
+          const hc = heavyweightAlert.heavyCore;
+          const threatList = heavyweightAlert.threats.map(t =>
+            `${t.no}號「${escapeHTML(t.name)}」(${t.isNewcomer ? '質新/初出' : t.weight + '磅輕磅'})`
+          ).join('、');
+          els.heavyweightAlertBanner.innerHTML = `
+            <span>⚖️</span>
+            <span><strong>重磅對陣質新／輕磅警示：</strong>核心膽 ${hc.no}號「${escapeHTML(hc.name)}」負重磅（${hc.weight}磅），面對輕磅或高質初出馬末段存暗湧，建議六環彩／過關改用「雙膽」或補飛配腳。<br>需防範目標：${threatList}</span>`;
+          els.heavyweightAlertBanner.classList.add('visible');
+        } else {
+          els.heavyweightAlertBanner.classList.remove('visible');
+        }
+
+        if (retainedHorses.length > 0) {
+          const rList = retainedHorses.map(r => `${r.no}號「${escapeHTML(r.name)}」(指數 ${r.tips} / ${r.odds}倍)`).join('、');
+          els.tipsRetentionBanner.innerHTML = `
+            <span>🛡️</span>
+            <span><strong>指數第 1 位保留機制觸發：</strong>${rList} 指數第 1 且賠率 ≥ 4.5 倍，切忌完全剔除，系統已強制納入保險配腳／雙膽備選。</span>`;
+          els.tipsRetentionBanner.classList.add('visible');
+        } else {
+          els.tipsRetentionBanner.classList.remove('visible');
+        }
+
+        els.paceBox.innerHTML = `
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
+            <strong style="font-size:0.92rem;">全場步速形勢預測</strong>
+            <span class="pace-pill ${pace.cls}">${pace.label}</span>
+          </div>
+          <p style="font-size:0.83rem;color:var(--text-secondary);">${escapeHTML(pace.desc)}</p>
+          <div class="pace-counts">
+            <div class="pace-count"><small>前領</small><strong>${pace.counts['前領']}</strong></div>
+            <div class="pace-count"><small>跟前</small><strong>${pace.counts['跟前']}</strong></div>
+            <div class="pace-count"><small>居中</small><strong>${pace.counts['居中']}</strong></div>
+            <div class="pace-count"><small>後上</small><strong>${pace.counts['後上']}</strong></div>
+          </div>`;
+
+        if (state.horses.length === 0) {
+          els.strategyContainer.innerHTML = `<div class="empty-state">新增或抓取馬匹後將自動生成拆膽 Q / PQ 策略。</div>`;
+          return;
+        }
+
+        const fmtBadges = h => h.v2Badges.map(b => ` [${b.label}]`).join('');
+        const bankersHtml = bankers.length
+          ? bankers.map(b => `<li><strong>${b.no}號「${escapeHTML(b.name)}」</strong>（${b.tag.label}${fmtBadges(b)}，${b.score}分）— ${escapeHTML(b.comment)}</li>`).join('')
+          : '<li>暫無明確核心膽。</li>';
+        const legsHtml = legs.length
+          ? legs.map(l => `<li><strong>${l.no}號「${escapeHTML(l.name)}」</strong>（${l.odds}倍，${l.draw}檔，${l.style}，${l.score}分）— ${l.tag.label}${fmtBadges(l)}</li>`).join('')
+          : '<li>請增加馬匹以挑選拖腳。</li>';
+        const trapsHtml = traps.length
+          ? traps.map(t => `<li><strong>${t.no}號「${escapeHTML(t.name)}」</strong>（指數 ${t.tips} / 賠率 ${t.odds}倍）— ${escapeHTML(t.comment)}</li>`).join('')
+          : '<li>暫未偵測到過熱陷阱馬匹，仍須留意臨場最後 10 分鐘賠率。</li>';
+        const combosHtml = combos.length
+          ? combos.map(c => `<div style="margin-bottom:7px;"><span class="combo-pill">${escapeHTML(c.title)}</span><div style="font-size:0.79rem;color:var(--text-muted);">${escapeHTML(c.detail)}</div></div>`).join('')
+          : '<div style="font-size:0.83rem;color:var(--text-muted);">需至少 2 匹馬方可生成組合。</div>';
+
+        els.strategyContainer.innerHTML = `
+          <div class="strategy-block"><h4>🎯 推薦核心膽</h4><ul class="strategy-list">${bankersHtml}</ul></div>
+          <div class="strategy-block"><h4>🐎 半冷／值博拖腳（含指數第 1 保險保留）</h4><ul class="strategy-list">${legsHtml}</ul></div>
+          <div class="strategy-block" style="border-color:rgba(248,113,113,0.38);"><h4 style="color:#fca5a5;">⚠️ 建議避開的過熱陷阱</h4><ul class="strategy-list">${trapsHtml}</ul></div>
+          <div class="strategy-block" style="border-color:rgba(212,175,55,0.48);"><h4>💡 具體拆膽 Q / PQ 建議</h4>${combosHtml}</div>`;
+      }
+
+      function renderRanking(ranked) {
+        if (ranked.length === 0) {
+          els.rankingGrid.innerHTML = `<div class="empty-state" style="grid-column:1/-1;">暫無排行榜數據。</div>`;
+          return;
+        }
+        els.rankingGrid.innerHTML = ranked.map((h, i) => {
+          const barColor = h.score >= 76 ? '#4ade80' : h.score >= 58 ? '#f3d57a' : '#f87171';
+          const allBadges = `<span class="tag ${h.tag.cls}">${h.tag.label}</span>` +
+            h.v2Badges.map(b => `<span class="tag ${b.cls}">${b.label}</span>`).join('');
+          return `
+            <div class="rank-card" data-id="${h.id}">
+              <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+                <div style="display:flex;align-items:center;">
+                  <span class="num-circle">${h.no}</span>
+                  <div>
+                    <div style="font-weight:700;font-size:0.95rem;">#${i + 1} ${escapeHTML(h.name)}</div>
+                    <div class="badge-wrap" style="margin-top:4px;">${allBadges}</div>
+                  </div>
+                </div>
+                <div style="text-align:right;font-size:1.15rem;font-weight:800;color:var(--gold-bright);line-height:1.1;">
+                  ${h.score}<span style="display:block;font-size:0.68rem;color:var(--text-muted);font-weight:500;">值博分</span>
+                </div>
+              </div>
+              <div class="score-bar-track"><div class="score-bar-fill" style="width:${h.score}%;background:${barColor};"></div></div>
+              <div style="font-size:0.78rem;color:var(--text-secondary);margin-bottom:5px;">
+                ${escapeHTML(h.jt || '—')} · 指數 <strong>${h.tips}</strong> · 獨贏 <strong>${h.odds}</strong>${h.placeOdds ? ` (位${h.placeOdds})` : ''} · ${h.draw}檔 · ${h.weight}磅
+              </div>
+              <div style="font-size:0.8rem;background:rgba(8,32,22,0.65);padding:7px 9px;border-radius:7px;border-left:3px solid var(--border-light);">${escapeHTML(h.comment)}</div>
+            </div>`;
+        }).join('');
+      }
+
+      function renderAll(skipTable = false) {
+        els.singleTabBadge.textContent = `第 ${els.raceNo.value} 場`;
+        els.class5Banner.classList.toggle('visible', els.raceClass.value === '五班');
+        const res = analyzeRaceData(state.horses);
+
+        if (!skipTable) {
+          renderTable(res.analyzed);
+        } else {
+          const map = new Map(res.analyzed.map(h => [h.id, h]));
+          els.horseTableBody.querySelectorAll('tr[data-id]').forEach(tr => {
+            const info = map.get(parseInt(tr.dataset.id, 10));
+            if (info) {
+              const badgesHtml = `<span class="tag ${info.tag.cls}">${info.tag.label}</span>` +
+                info.v2Badges.map(b => `<span class="tag ${b.cls}">${b.label}</span>`).join('');
+              tr.children[10].innerHTML = `<div class="badge-wrap">${badgesHtml}</div>`;
+              tr.children[11].textContent = info.score;
+            }
+          });
+        }
+        renderSelectedBox(res.analyzed);
+        renderScatterPlot(res.analyzed);
+        renderPaceAndStrategy(res);
+        renderRanking(res.ranked);
+
+        // 若當前場次屬於六環彩關次且已存在或有數據，自動即時同步
+        const currentRNo = parseInt(els.raceNo.value, 10);
+        if (state.sixUpLegs[currentRNo] && state.horses.length > 0) {
+          saveCurrentRaceToSixUp(true);
+        }
+      }
+
+      /* ======================================================================
+         7. GAS 自動抓取（單場 & 六環彩全部 6 關連續抓取）
+         ====================================================================== */
+      function getGasUrl() {
+        return sessionStorage.getItem(STORAGE_KEY) || localStorage.getItem(STORAGE_KEY) || '';
+      }
+
+      function updateGasStatusUI() {
+        const url = getGasUrl();
+        if (url) {
+          els.statusDot.className = 'status-dot online';
+          els.statusText.textContent = '已連接 GAS 代理（支援自動抓取單場或六環彩全部 6 關）';
+        } else {
+          els.statusDot.className = 'status-dot';
+          els.statusText.textContent = '未設定 GAS 網址（可使用實戰範例或貼上網頁文字自動解析）';
+        }
+      }
+
+      async function fetchRaceViaGas(date, venue, raceNo) {
+        const gasUrl = getGasUrl();
+        if (!gasUrl) throw new Error('未設定 GAS 網址');
+        const reqUrl = `${gasUrl}${gasUrl.includes('?') ? '&' : '?'}date=${encodeURIComponent(date)}&venue=${encodeURIComponent(venue)}&raceNo=${encodeURIComponent(raceNo)}`;
+        const resp = await fetch(reqUrl, { method: 'GET', redirect: 'follow' });
+        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+        const data = await resp.json();
+        if (!data.ok || !Array.isArray(data.horses) || data.horses.length === 0) {
+          throw new Error(data.error || (data.warnings && data.warnings[0]) || '未能取得馬匹資料');
+        }
+        return data;
+      }
+
+      async function fetchCurrentFromGas(isAuto = false) {
+        if (!getGasUrl()) {
+          if (!isAuto) {
+            showToast('請先於「⚙️ GAS 代理設定」貼上你的 GAS 網址');
+            els.gasSettingsModal.classList.add('open');
+          }
+          return;
+        }
+        const date = els.raceDate.value;
+        const venue = els.raceVenue.value;
+        const raceNo = els.raceNo.value;
+
+        els.btnAutoFetch.disabled = true;
+        els.statusDot.className = 'status-dot loading';
+        els.statusText.textContent = `正在抓取 ${date} ${venue} 第 ${raceNo} 場...`;
+
+        try {
+          const data = await fetchRaceViaGas(date, venue, raceNo);
+          const styleMap = new Map(state.horses.map(h => [Number(h.no), h.style]));
+          const newcMap = new Map(state.horses.map(h => [Number(h.no), h.isNewcomer]));
+
+          if (data.raceClass) {
+            const clsMatch = ['一班', '二班', '三班', '四班', '五班'].find(c => data.raceClass.includes(c));
+            if (clsMatch) els.raceClass.value = clsMatch;
+          }
+          if (data.raceTrack) els.raceTrack.value = data.raceTrack.includes('泥') ? '泥地' : '草地';
+          if (data.raceDistance) els.raceDistance.value = data.raceDistance;
+
+          state.horses = data.horses.map(h => ({
+            id: ++state.nextId,
+            no: Number(h.no),
+            name: h.name || `馬匹${h.no}`,
+            jt: h.jt || '',
+            draw: Number(h.draw) || 6,
+            weight: Number(h.weight) || 126,
+            style: styleMap.get(Number(h.no)) || h.style || '居中',
+            tips: Number(h.tips) || 10.0,
+            odds: Number(h.odds) || 10.0,
+            placeOdds: Number(h.placeOdds) || 0,
+            isNewcomer: newcMap.get(Number(h.no)) || Boolean(h.isNewcomer)
+          }));
+
+          renderAll(false);
+          if (getSixUpLegNumbers().includes(Number(raceNo))) saveCurrentRaceToSixUp(true);
+          els.statusDot.className = 'status-dot online';
+          els.statusText.textContent = `已同步 ${date} ${venue} 第 ${raceNo} 場（更新：${data.fetchedAt || new Date().toLocaleTimeString('zh-HK')}）`;
+          showToast(`成功抓取第 ${raceNo} 場 ${state.horses.length} 匹馬即時數據！`);
+        } catch (err) {
+          els.statusDot.className = 'status-dot';
+          els.statusText.textContent = `抓取失敗：${err.message}`;
+          showToast(`抓取失敗：${err.message}`);
+        } finally {
+          els.btnAutoFetch.disabled = false;
+        }
+      }
+
+      async function fetchAllSixUpLegs() {
+        if (!getGasUrl()) {
+          showToast('請先於「⚙️ GAS 代理設定」貼上你的 GAS 網址');
+          els.gasSettingsModal.classList.add('open');
+          return;
+        }
+        const legNums = getSixUpLegNumbers();
+        const date = els.raceDate.value;
+        const venue = els.raceVenue.value;
+        const btn = document.getElementById('btnSixUpFetchAll');
+
+        btn.disabled = true;
+        els.sixUpProgressWrap.classList.add('visible');
+        let okCount = 0;
+
+        for (let i = 0; i < legNums.length; i++) {
+          const rNo = legNums[i];
+          const pct = Math.round(((i) / legNums.length) * 100);
+          els.sixUpProgressText.textContent = `正在抓取第 ${i + 1} 關（第 ${rNo} 場）...`;
+          els.sixUpProgressPct.textContent = `${pct}%`;
+          els.sixUpProgressFill.style.width = `${pct}%`;
+
+          try {
+            const data = await fetchRaceViaGas(date, venue, rNo);
+            const clsMatch = ['一班', '二班', '三班', '四班', '五班'].find(c => (data.raceClass || '').includes(c)) || '三班';
+            state.sixUpLegs[rNo] = {
+              date, venue, raceNo: String(rNo),
+              raceClass: clsMatch,
+              raceTrack: (data.raceTrack || '').includes('泥') ? '泥地' : '草地',
+              raceDistance: data.raceDistance || '1200m',
+              horses: data.horses.map(h => ({
+                id: ++state.nextId,
+                no: Number(h.no),
+                name: h.name || `馬匹${h.no}`,
+                jt: h.jt || '',
+                draw: Number(h.draw) || 6,
+                weight: Number(h.weight) || 126,
+                style: h.style || '居中',
+                tips: Number(h.tips) || 10.0,
+                odds: Number(h.odds) || 10.0,
+                placeOdds: Number(h.placeOdds) || 0,
+                isNewcomer: Boolean(h.isNewcomer)
+              }))
+            };
+            okCount++;
+            renderSixUpPanel();
+          } catch (err) {
+            // 單關失敗繼續抓其餘關次
+          }
+        }
+
+        els.sixUpProgressText.textContent = `完成！成功抓取 ${okCount} / 6 關`;
+        els.sixUpProgressPct.textContent = '100%';
+        els.sixUpProgressFill.style.width = '100%';
+        btn.disabled = false;
+        showToast(okCount > 0 ? `六環彩已成功抓取 ${okCount} / 6 關` : '未能抓到六環彩數據，請確認當日有賽事或檢查 GAS');
+        setTimeout(() => els.sixUpProgressWrap.classList.remove('visible'), 3000);
+      }
+
+      function toggleAutoRefresh(enabled) {
+        clearInterval(state.refreshTimer);
+        state.refreshTimer = null;
+        if (!enabled) {
+          els.autoRefreshLabel.textContent = '60 秒自動刷新';
+          return;
+        }
+        if (!getGasUrl()) {
+          els.chkAutoRefresh.checked = false;
+          showToast('請先設定 GAS 網址方可啟用自動刷新');
+          return;
+        }
+        state.refreshCountdown = 60;
+        els.autoRefreshLabel.textContent = `60 秒自動刷新 (${state.refreshCountdown}s)`;
+        state.refreshTimer = setInterval(() => {
+          state.refreshCountdown--;
+          if (state.refreshCountdown <= 0) {
+            state.refreshCountdown = 60;
+            fetchCurrentFromGas(true);
+          }
+          els.autoRefreshLabel.textContent = `60 秒自動刷新 (${state.refreshCountdown}s)`;
+        }, 1000);
+      }
+
+      /* ======================================================================
+         8. 輔助工具 (XSS 轉義、剪貼簿、文字解析、確認彈窗、報告匯出)
+         ====================================================================== */
+      function escapeHTML(s) {
+        return String(s || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      let toastTimer = null;
+      function showToast(msg) {
+        els.toast.textContent = msg;
+        els.toast.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => els.toast.classList.remove('show'), 2600);
+      }
+
+      function copyToClipboard(text) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.top = '-9999px';
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        let ok = false;
+        try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+        document.body.removeChild(ta);
+        return ok;
+      }
+
+      function downloadTxt(filename, content) {
+        const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      }
+
+      function openConfirm(title, desc, onOk) {
+        els.confirmTitle.textContent = title;
+        els.confirmDesc.textContent = desc;
+        state.pendingConfirmAction = onOk;
+        els.confirmModal.classList.add('open');
+      }
+
+      function parseSmartPaste(rawText) {
+        const lines = rawText.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+        const parsed = [];
+        lines.forEach(line => {
+          const tokens = line.includes('\t')
+            ? line.split('\t').map(s => s.trim()).filter(Boolean)
+            : line.includes(',')
+              ? line.split(',').map(s => s.trim()).filter(Boolean)
+              : line.split(/\s+/);
+          if (tokens.length < 3) return;
+          const no = parseInt(tokens[0], 10);
+          if (isNaN(no) || no < 1 || no > 14) return;
+          const name = tokens[1] || `馬匹${no}`;
+          let jt = '', draw = 6, weight = 126, tips = 10.0, odds = 10.0, placeOdds = 0;
+          const nums = [];
+          for (let i = 2; i < tokens.length; i++) {
+            const tk = tokens[i];
+            if (/[\u4e00-\u9fa5]/.test(tk) && !jt) jt = tk;
+            else {
+              const n = parseFloat(tk);
+              if (!isNaN(n)) nums.push(n);
+            }
+          }
+          const wtIdx = nums.findIndex(n => Number.isInteger(n) && n >= 105 && n <= 140);
+          if (wtIdx !== -1) { weight = nums[wtIdx]; nums.splice(wtIdx, 1); }
+          if (nums.length >= 4) { draw = Math.min(14, Math.max(1, Math.round(nums[0]))); tips = nums[1]; odds = nums[2]; placeOdds = nums[3]; }
+          else if (nums.length === 3) { draw = Math.min(14, Math.max(1, Math.round(nums[0]))); tips = nums[1]; odds = nums[2]; }
+          else if (nums.length === 2) { tips = nums[0]; odds = nums[1]; }
+          else if (nums.length === 1) { odds = nums[0]; }
+          parsed.push({ id: ++state.nextId, no, name, jt, draw, weight, style: '居中', tips, odds, placeOdds, isNewcomer: false });
+        });
+        return parsed;
+      }
+
+      function buildSingleReport() {
+        const { pace, ranked, bankers, legs, traps, combos, retainedHorses, heavyweightAlert } = analyzeRaceData(state.horses);
+        const venueLabel = els.raceVenue.value === 'ST' ? '沙田' : '跑馬地';
+        const lines = [
+          '================================================',
+          '【香港賽馬貼士指數 × 賠率分歧分析報告 v2.5】',
+          `賽事：${els.raceDate.value} ${venueLabel} 第${els.raceNo.value}場｜${els.raceClass.value}｜${els.raceTrack.value} ${els.raceDistance.value}`,
+          els.raceClass.value === '五班' ? '⚠️ 五班警示：五班賽事變數大，忌買過熱互串！' : '',
+          heavyweightAlert ? `⚖️ 重磅對陣質新／輕磅警示：${heavyweightAlert.heavyCore.no}號(${heavyweightAlert.heavyCore.weight}磅)需防範 ${heavyweightAlert.threats.map(t => t.no + '號' + t.name).join('、')}` : '',
+          retainedHorses.length ? `🛡️ 指數第1保留：${retainedHorses.map(r => r.no + '號' + r.name).join('、')}` : '',
+          '================================================',
+          `【步速預測】${pace.label} — ${pace.desc}`,
+          '',
+          '【綜合值博評分排行】'
+        ].filter(Boolean);
+
+        ranked.forEach((h, i) => {
+          lines.push(`${i + 1}. ${h.no}號 ${h.name} (${h.jt || '—'}) [${h.score}分] ${h.tag.label} ${h.v2Badges.map(b => b.label).join(' ')}`);
+          lines.push(`   指數:${h.tips} | 獨贏:${h.odds}倍 | 位置:${h.placeOdds || '-'}倍 | ${h.draw}檔 | ${h.weight}磅 | ${h.style}`);
+          lines.push(`   拆解：${h.comment}`);
+        });
+
+        lines.push('', '【實戰拆膽與 Q / PQ 策略】');
+        lines.push(`● 核心膽：${bankers.map(b => `${b.no}號${b.name}`).join('、') || '無'}`);
+        lines.push(`● 拖腳：${legs.map(l => `${l.no}號${l.name}`).join('、') || '無'}`);
+        lines.push(`● 過熱陷阱：${traps.map(t => `${t.no}號${t.name}`).join('、') || '無'}`);
+        combos.forEach(c => lines.push(`★ ${c.title}（${c.detail}）`));
+        return lines.join('\n');
+      }
+
+      function loadRaceIntoEditor(raceObj, toastMsg) {
+        els.raceDate.value = raceObj.date || els.raceDate.value;
+        els.raceVenue.value = raceObj.venue || els.raceVenue.value;
+        els.raceNo.value = String(raceObj.raceNo);
+        els.raceClass.value = raceObj.raceClass || '四班';
+        els.raceTrack.value = raceObj.raceTrack || '草地';
+        els.raceDistance.value = raceObj.raceDistance || '1200m';
+        state.horses = raceObj.horses.map(h => ({ ...h, id: ++state.nextId }));
+        state.selectedHorseId = null;
+        renderAll(false);
+        if (toastMsg) showToast(toastMsg);
+      }
+
+      function switchTab(targetId) {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.target === targetId));
+        document.querySelectorAll('.view-panel').forEach(p => p.classList.toggle('active', p.id === targetId));
+      }
+
+      /* ======================================================================
+         9. 事件綁定與初始化
+         ====================================================================== */
+      function init() {
+        els.gasCodeTextarea.value = GAS_SCRIPT_SOURCE;
+        updateGasStatusUI();
+        loadRaceIntoEditor(SINGLE_PRESETS.r1);
+        renderSixUpPanel();
+
+        // 主分頁切換
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+          btn.addEventListener('click', () => switchTab(btn.dataset.target));
+        });
+
+        // 單場範例按鈕
+        document.getElementById('btnPreset1').addEventListener('click', () => loadRaceIntoEditor(SINGLE_PRESETS.r1, `已載入：${SINGLE_PRESETS.r1.title}`));
+        document.getElementById('btnPreset4').addEventListener('click', () => loadRaceIntoEditor(SINGLE_PRESETS.r4, `已載入：${SINGLE_PRESETS.r4.title}`));
+        document.getElementById('btnPreset10').addEventListener('click', () => loadRaceIntoEditor(SINGLE_PRESETS.r10, `已載入：${SINGLE_PRESETS.r10.title}`));
+        document.getElementById('btnPreset11').addEventListener('click', () => loadRaceIntoEditor(SINGLE_PRESETS.r11, `已載入：${SINGLE_PRESETS.r11.title}`));
+
+        // 六環彩按鈕
+        els.sixUpTotalRaces.addEventListener('change', e => {
+          state.sixUpTotalRaces = parseInt(e.target.value, 10);
+          renderSixUpPanel();
+        });
+        document.getElementById('btnSaveCurrentToSixUp').addEventListener('click', () => saveCurrentRaceToSixUp(false));
+        document.getElementById('btnSixUpSaveCurrent').addEventListener('click', () => saveCurrentRaceToSixUp(false));
+        document.getElementById('btnSixUpFetchAll').addEventListener('click', fetchAllSixUpLegs);
+
+        document.getElementById('btnSixUpLoadPreset').addEventListener('click', () => {
+          state.sixUpTotalRaces = 11;
+          els.sixUpTotalRaces.value = '11';
+          Object.keys(SIXUP_PRESET_1129).forEach(rKey => {
+            const src = SIXUP_PRESET_1129[rKey];
+            state.sixUpLegs[Number(rKey)] = {
+              ...src,
+              horses: src.horses.map(h => ({ ...h, id: ++state.nextId }))
+            };
+          });
+          renderSixUpPanel();
+          showToast('已載入 11/29 沙田六環彩全部 6 關（R6–R11）實戰範例！');
+        });
+
+        document.getElementById('btnSixUpClear').addEventListener('click', () => {
+          openConfirm('🗑️ 確認清空六環彩全部 6 關？', '清空後可重新從單場存入、GAS 抓取或載入實戰範例。', () => {
+            state.sixUpLegs = {};
+            renderSixUpPanel();
+            showToast('已清空六環彩全部關次');
+          });
+        });
+
+        // 六環彩表格「查看/編輯此場」按鈕
+        els.sixUpTableBody.addEventListener('click', e => {
+          const btn = e.target.closest('.btn-edit-leg');
+          if (!btn) return;
+          const rNo = parseInt(btn.dataset.rno, 10);
+          const legData = state.sixUpLegs[rNo];
+          if (legData) {
+            loadRaceIntoEditor(legData, `已切換至第 ${rNo} 場進行編輯`);
+          } else {
+            els.raceNo.value = String(rNo);
+            els.singleTabBadge.textContent = `第 ${rNo} 場`;
+            showToast(`已切換至第 ${rNo} 場，請抓取或輸入馬匹數據`);
+          }
+          switchTab('panelSingle');
+        });
+
+        document.getElementById('btnCopySixUp').addEventListener('click', () => {
+          showToast(copyToClipboard(buildSixUpReport()) ? '已複製六環彩預測報告！' : '複製失敗');
+        });
+        document.getElementById('btnExportSixUp').addEventListener('click', () => {
+          downloadTxt(`HKJC六環彩預測_${els.raceDate.value}_${els.raceVenue.value}.txt`, buildSixUpReport());
+          showToast('已開始下載六環彩 .txt 報告');
+        });
+
+        // 單場控制列
+        els.btnAutoFetch.addEventListener('click', () => fetchCurrentFromGas(false));
+        els.chkAutoRefresh.addEventListener('change', e => toggleAutoRefresh(e.target.checked));
+        [els.raceNo, els.raceClass, els.raceTrack, els.raceDistance].forEach(el => {
+          el.addEventListener('change', () => renderAll(true));
+        });
+
+        document.getElementById('btnAddHorse').addEventListener('click', () => {
+          const used = new Set(state.horses.map(h => Number(h.no)));
+          let no = 1;
+          while (used.has(no) && no <= 14) no++;
+          const nh = { id: ++state.nextId, no, name: `新馬${no}`, jt: '', draw: no <= 14 ? no : 6, weight: 126, style: '居中', tips: 8.0, odds: 8.0, placeOdds: 2.5, isNewcomer: false };
+          state.horses.push(nh);
+          state.selectedHorseId = nh.id;
+          renderAll(false);
+        });
+
+        // 表格編輯
+        els.horseTableBody.addEventListener('input', e => {
+          const tr = e.target.closest('tr[data-id]');
+          if (!tr) return;
+          const h = state.horses.find(x => x.id === parseInt(tr.dataset.id, 10));
+          const f = e.target.dataset.field;
+          if (!h || !f) return;
+          if (f === 'name' || f === 'jt' || f === 'style') h[f] = e.target.value;
+          else if (f === 'isNewcomer') h[f] = e.target.checked;
+          else {
+            const v = parseFloat(e.target.value);
+            if (!isNaN(v)) h[f] = v;
+            else if (f === 'placeOdds') h[f] = 0;
+          }
+          renderAll(true);
+        });
+
+        els.horseTableBody.addEventListener('change', e => {
+          const tr = e.target.closest('tr[data-id]');
+          if (!tr) return;
+          const h = state.horses.find(x => x.id === parseInt(tr.dataset.id, 10));
+          const f = e.target.dataset.field;
+          if (!h || !f) return;
+          if (e.target.tagName === 'SELECT') { h[f] = e.target.value; renderAll(true); }
+          else if (e.target.type === 'checkbox') { h[f] = e.target.checked; renderAll(true); }
+        });
+
+        els.horseTableBody.addEventListener('click', e => {
+          const btn = e.target.closest('.btn-del-row');
+          if (!btn) return;
+          const id = parseInt(btn.dataset.id, 10);
+          state.horses = state.horses.filter(x => x.id !== id);
+          if (state.selectedHorseId === id) state.selectedHorseId = null;
+          renderAll(false);
+        });
+
+        // 散點圖與排行榜互動
+        const onSelectPt = e => {
+          const pt = e.target.closest('.scatter-pt');
+          if (!pt) return;
+          const id = parseInt(pt.dataset.id, 10);
+          if (id !== state.selectedHorseId) {
+            state.selectedHorseId = id;
+            const res = analyzeRaceData(state.horses);
+            renderSelectedBox(res.analyzed);
+            renderScatterPlot(res.analyzed);
+          }
+        };
+        els.scatterSvg.addEventListener('click', onSelectPt);
+        els.scatterSvg.addEventListener('mouseover', onSelectPt);
+
+        els.rankingGrid.addEventListener('click', e => {
+          const card = e.target.closest('.rank-card');
+          if (!card) return;
+          state.selectedHorseId = parseInt(card.dataset.id, 10);
+          const res = analyzeRaceData(state.horses);
+          renderSelectedBox(res.analyzed);
+          renderScatterPlot(res.analyzed);
+          els.scatterSvg.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        });
+
+        // GAS 設定彈窗
+        document.getElementById('btnOpenGasSettings').addEventListener('click', () => {
+          els.gasUrlInput.value = getGasUrl();
+          els.chkPersistGasUrl.checked = Boolean(localStorage.getItem(STORAGE_KEY)) || !sessionStorage.getItem(STORAGE_KEY);
+          els.gasSettingsModal.classList.add('open');
+        });
+        document.getElementById('btnCloseGasSettings').addEventListener('click', () => els.gasSettingsModal.classList.remove('open'));
+        document.getElementById('btnSaveGasUrl').addEventListener('click', () => {
+          const url = els.gasUrlInput.value.trim();
+          if (url && !url.startsWith('https://')) return showToast('GAS 網址必須以 https:// 開頭');
+          sessionStorage.removeItem(STORAGE_KEY);
+          localStorage.removeItem(STORAGE_KEY);
+          if (url) {
+            if (els.chkPersistGasUrl.checked) localStorage.setItem(STORAGE_KEY, url);
+            else sessionStorage.setItem(STORAGE_KEY, url);
+          }
+          updateGasStatusUI();
+          els.gasSettingsModal.classList.remove('open');
+          showToast(url ? '已儲存 GAS 代理網址！' : '已清除 GAS 代理網址');
+        });
+        document.getElementById('btnClearGasUrl').addEventListener('click', () => {
+          sessionStorage.removeItem(STORAGE_KEY);
+          localStorage.removeItem(STORAGE_KEY);
+          els.gasUrlInput.value = '';
+          els.chkAutoRefresh.checked = false;
+          toggleAutoRefresh(false);
+          updateGasStatusUI();
+          showToast('已清除 GAS 網址');
+        });
+
+        // GAS 程式碼與智能貼上
+        document.getElementById('btnOpenGasCode').addEventListener('click', () => els.gasCodeModal.classList.add('open'));
+        document.getElementById('btnCloseGasCode').addEventListener('click', () => els.gasCodeModal.classList.remove('open'));
+        document.getElementById('btnCopyGasCode').addEventListener('click', () => {
+          showToast(copyToClipboard(GAS_SCRIPT_SOURCE) ? '已複製完整 Code.gs 程式碼！' : '複製失敗');
+        });
+
+        document.getElementById('btnOpenSmartPaste').addEventListener('click', () => {
+          els.smartPasteModal.classList.add('open');
+          els.smartPasteInput.focus();
+        });
+        document.getElementById('btnCloseSmartPaste').addEventListener('click', () => els.smartPasteModal.classList.remove('open'));
+        document.getElementById('btnRunSmartPaste').addEventListener('click', () => {
+          const parsed = parseSmartPaste(els.smartPasteInput.value);
+          if (parsed.length === 0) return showToast('未能解析馬匹資料，請確認每行開頭為馬號');
+          state.horses = parsed;
+          state.selectedHorseId = null;
+          els.smartPasteModal.classList.remove('open');
+          els.smartPasteInput.value = '';
+          renderAll(false);
+          showToast(`成功自動解析 ${parsed.length} 匹馬數據！`);
+        });
+
+        // 單場清空與通用確認彈窗
+        document.getElementById('btnClearAll').addEventListener('click', () => {
+          openConfirm('🗑️ 確認清空當前場次馬匹數據？', '清空後可重新自動抓取、貼上解析或載入範例。', () => {
+            state.horses = [];
+            state.selectedHorseId = null;
+            renderAll(false);
+            showToast('已清空當前場次數據');
+          });
+        });
+        document.getElementById('btnCancelConfirm').addEventListener('click', () => els.confirmModal.classList.remove('open'));
+        document.getElementById('btnOkConfirm').addEventListener('click', () => {
+          els.confirmModal.classList.remove('open');
+          if (typeof state.pendingConfirmAction === 'function') state.pendingConfirmAction();
+          state.pendingConfirmAction = null;
+        });
+
+        [els.gasSettingsModal, els.gasCodeModal, els.smartPasteModal, els.confirmModal].forEach(m => {
+          m.addEventListener('click', e => { if (e.target === m) m.classList.remove('open'); });
+        });
+
+        // 單場報告複製與匯出
+        document.getElementById('btnCopyReport').addEventListener('click', () => {
+          if (state.horses.length === 0) return showToast('暫無數據可複製');
+          showToast(copyToClipboard(buildSingleReport()) ? '已複製完整單場文字報告！' : '複製失敗');
+        });
+        document.getElementById('btnDownloadReport').addEventListener('click', () => {
+          if (state.horses.length === 0) return showToast('暫無數據可下載');
+          downloadTxt(`HKJC單場分析_${els.raceDate.value}_${els.raceVenue.value}_R${els.raceNo.value}.txt`, buildSingleReport());
+          showToast('已開始下載 .txt 單場報告');
+        });
+      }
+
+      window.addEventListener('DOMContentLoaded', init);
+    })();
+  </script>
+</body>
+</html>
